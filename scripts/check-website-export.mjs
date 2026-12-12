@@ -33,7 +33,11 @@ const exporterPaths = await read('workspace-export.ts')
 const source = []
 const assert = (name, ok) => source.push({ name, passed: Boolean(ok) })
 const state = /export interface DshChatViewState \{([\s\S]*?)\n\}/.exec(ui)?.[1] ?? ''
-assert('the sidebar header exposes both export formats', ui.includes("'导出为 Markdown'") && ui.includes("'导出为 JSON'"))
+assert('the header export is workspace-only, format first',
+  ui.includes('导出当前对话到工作区') && ui.includes("id: 'format-markdown'") && ui.includes("id: 'format-json'")
+  && !/id: 'markdown', label: t\('导出为 Markdown'\)/.test(ui))
+assert('plain file exports and the turn picker live on the conversation row',
+  ui.includes("label:t('导出为 Markdown')") && ui.includes("label:t('导出为 JSON')") && ui.includes("id:'export-select'"))
 assert('a conversation row exports through its own menu entry', ui.includes("id:'export'") && ui.includes("'export-markdown'"))
 assert('the bridge only carries a save-ready export file', ui.includes('saveWebsiteExport(file: WebsiteExportFile): void'))
 assert('no transcript text is kept in the view state', state.length > 0 && !/exportText|exportBody|transcript/.test(state))
@@ -76,6 +80,8 @@ assert('the client asks the Host for targets and reports the landing',
   && client.includes("'export-workspace-saved'"))
 assert('the export menu offers a workspace target per registered workspace',
   ui.includes("`ws:${workspace.id}:markdown`") && ui.includes('listExportTargets'))
+assert('the header button stays disabled without a workspace',
+  /workspaceExportDisabled = exportDisabled \|\| exportTargets\.length === 0/.test(ui))
 
 const passed = Boolean(result && result.passed && result.actualCases === result.expectedCases
   && source.every(item => item.passed))

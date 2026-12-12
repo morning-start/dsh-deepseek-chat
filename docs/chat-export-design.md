@@ -89,17 +89,17 @@ CHAT 模式目前只有聊天视图与导航投影，没有导出能力。目标
 
 ## 5. 交互设计
 
-### 5.1 入口
+### 5.1 入口（2026-12-12 按用户反馈重排）
 
-- 侧栏标题行「对话」右侧动作组：`搜索` → `浏览器打开` → `刷新` → **`导出`**（新增，`IconDownloadOutlineRegular` 或等价官方图标；仅 `selectedHref` 存在且页面就绪时可用）。
-- 会话行「⋯」菜单新增「导出此对话」：点击后先打开该会话（复用现有 `{type:'open',href}`），页面就绪后再弹选择方式；不做「后台读一个没打开的会话」。
+- 侧栏标题行「对话」右侧动作组：`搜索` → `浏览器打开` → `刷新` → **`导出`**（`IconDownloadOutlineRegular`）。**这个按钮只做「导出到工作区」**：菜单先给格式、再给工作区——多个工作区时 `Markdown`/`JSON` 各带一个工作区子菜单；只有一个工作区时菜单顶部是「导出到工作区 · <标题>」，下面直接两项 `Markdown`/`JSON`。没有注册工作区时按钮禁用。
+- 会话行「⋯」→「导出此对话」子菜单：`导出为 Markdown`、`导出为 JSON`（都走系统保存对话框）、`按轮次导出…`（进入勾选模式）。点击后先打开该会话（复用现有 `{type:'open',href}`），页面就绪后再执行；不做「后台读一个没打开的会话」。
 
 ### 5.2 选择方式
 
-点「导出」后是一个轻量选择（官方 `Menu` 或小 `Modal`，二选一在实现时按 DSH 风格定）：
+两种落点，互不混用：
 
-- 「导出整段对话」→ 直接采集保存；
-- 「按轮次导出…」→ 进入**选择模式**。
+- **文件**（会话行）：`导出为 Markdown` / `导出为 JSON` 直接采集保存；`按轮次导出…` 进入下面的**选择模式**。
+- **工作区**（标题行）：`Markdown` / `JSON` → 工作区，由 Host 写入 `<工作区>/.dsh-chat/exports/`。
 
 选择模式（在 guest 内实现，见 §6）：
 
@@ -288,7 +288,7 @@ CHAT 模式目前只有聊天视图与导航投影，没有导出能力。目标
 | [src/server.ts](../src/server.ts) | `exportTargets`（仅返回 `{id,title}`）与 `exportChatToWorkspace`（用 `workspaceRegistry.list()` 解析 `path`，`mkdir -p` 后以 `wx` 写入，同名加序号，写 `.dsh-chat/.gitignore`）；`workspaceRegistry` 为可选注入，缺失即 `unsupported` |
 | [src/protocol.ts](../src/protocol.ts) | 两个严格描述符；结果 schema 只含 `ok/error`，**不回传绝对路径** |
 | [src/client.ts](../src/client.ts) | `listExportTargets` / `saveWebsiteExportToWorkspace`（复用 `websiteRequest` 的 12s 与取消），结果映射为固定提示码 |
-| [src/ui.tsx](../src/ui.tsx) | 导出菜单追加「导出到工作区 · <工作区标题>（Markdown/JSON）」，无工作区时不出现在菜单里 |
+| [src/ui.tsx](../src/ui.tsx) | 标题行按钮改为「导出当前对话到工作区」的**格式 → 工作区**两级菜单（单个工作区时一级）；普通文件导出与按轮次导出只在会话行；无工作区时标题行按钮禁用 |
 | [tests/workspace-export.test.ts](../tests/workspace-export.test.ts) | 4 组：合法落点、路径逃逸拒绝、根路径拒绝、正文字节上限 |
 
 边界：Renderer 不写盘、不接收绝对路径；Host 只按注册表解析目录，不接受渲染进程传来的路径；多工作区时由菜单选择，单一工作区时直接出现一条。

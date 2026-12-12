@@ -31,6 +31,7 @@
     "导出已生成，但保存失败": "The export was built, but saving failed.",
     "网页还没准备好，请稍后再导出": "The page is not ready yet. Export again in a moment.",
     "当前没有可导出的对话，请先打开一个会话": "There is no conversation to export. Open one first.",
+    "导出当前对话到工作区": "Export this conversation to a workspace",
     "导出到工作区": "Export to workspace",
     "导出到工作区 · {title}": "Export to workspace · {title}",
     "未命名工作区": "Untitled workspace",

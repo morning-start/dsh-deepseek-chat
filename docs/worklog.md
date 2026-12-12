@@ -1548,3 +1548,12 @@ P1 交付后用户要求继续，按已拍板的「网页内复选框」形态�
 验证：`pnpm typecheck` 通过；`release:prepare` + `check:distribution`（42 编译文件）通过；`check:website-export` 64 项 fixture + 26 项源码断言全过（新增 6 项：Host 远程而非渲染进程写盘、目录来自注册表并二次校验、绝对路径不回传、`.gitignore` 防护、客户端调用与提示码、菜单按工作区生成）；新增 `tests/workspace-export.test.ts` 4 组（合法落点、路径逃逸、根路径、字节上限）通过；`dsh web` 沙盒重启后插件加载正常（日志无激活失败；页面控制台报的是 DSH 自身 `conversation.input: sessions service unavailable`，与本插件无关）。
 
 未做：桌面端实机落盘验收、多工作区菜单点击。未增版本号、未装 desktop、未提交（上一批导出功能已提交为 `5f5831f`）。
+### 2026-12-12 / 未发布：导出交互重排
+
+用户反馈上一版入口不合适：应「先选文件格式，再选工作区；左上角导出按钮只给导出到工作区；普通 Markdown/JSON 文件用每个会话里单独的按钮」。按此重排：
+
+- 标题行按钮（`aria-label`「导出当前对话到工作区」）只保留工作区导出：多个工作区时一级菜单是 `Markdown` / `JSON`，各自用官方 `Menu` 的 `submenu` 列出工作区标题（单层，已验证 primitives 支持 `openSubmenuId`/`hasSub`）；只有一个工作区时一级菜单顶部是「导出到工作区 · <标题>」，下面直接两项；没有注册工作区时按钮禁用（`workspaceExportDisabled`）。
+- 普通文件导出与会话内勾选回到会话行「⋯」→「导出此对话」：`导出为 Markdown`、`导出为 JSON`、`按轮次导出…`；标题行不再出现这三项。
+- `web-surface` 的 `export` 命令仍用 `workspace` 字段区分落点：有 `workspace` 走 Host 写盘，没有则走 `fileActions` 另存为；勾选模式保持只在会话行入口进入。
+
+验证：`pnpm typecheck`、`release:prepare` + `check:distribution`（42 编译文件）、`check:website-export` 64 项 fixture + 28 项源码断言全过（新增「标题行只做工作区、格式优先」「文件导出与按轮次在会话行」「无工作区时标题行禁用」）。未实机验收：两级菜单点击路径与真实落盘。未提交。

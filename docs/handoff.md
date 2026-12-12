@@ -13,6 +13,16 @@
 - **仍未通过（既有环境问题，与本次改动无关）**：`check-sidebar-rows` 的「row height matches the native 32px session row」（Windows 字体/几何）、`check-shortcut-capture` 的 `enter()` 空节点（在未改动的 HEAD 源码上同样失败）。
 - **待用户确认**：`package.json` 的 `repository` 指向 `xingxingbk-git/dsh-deepseek-chat`，而远端 `origin` 是 `morning-start/dsh-deepseek-chat`。两者不一致，需确认哪个是权威地址后再改（会影响 npm 包元数据）。
 
+## 2026-12-12 未发布改动：导出交互重排（按用户反馈）
+
+用户指出上一版入口不合适，要求：**先选格式，再选工作区；左上角按钮只用于导出到工作区；普通 Markdown/JSON 文件走会话行各自的按钮**。已按此重排（未提交）：
+
+- 标题行按钮改名「导出当前对话到工作区」，菜单改为**格式 → 工作区**两级：多个工作区时 `Markdown`/`JSON` 各带工作区子菜单（官方 `Menu` 的 submenu，单层）；只有一个工作区时菜单顶部是「导出到工作区 · <标题>」，下面直接 `Markdown`/`JSON`；**没有注册工作区时按钮禁用**（`workspaceExportDisabled = exportDisabled || exportTargets.length === 0`）。
+- 会话行「⋯」→「导出此对话」保留 `导出为 Markdown` / `导出为 JSON`（系统保存对话框）与 `按轮次导出…`；标题行不再出现这三项。
+- 文案：新增「导出当前对话到工作区」中英词条；README 中英、requirements、设计文档 §5.1/§5.2/§11.3 同步。
+- 验证：`pnpm typecheck`、`release:prepare` + `check:distribution`（42 编译文件）、`check:website-export`（64 fixture + **28 源码断言**，新增「标题行只做工作区、格式优先」「文件导出与按轮次在会话行」「无工作区时标题行禁用」）通过。
+- 仍未实机验收：桌面端两级菜单的点击路径与实际落盘。
+
 ## 2026-12-12 未发布改动：导出到工作区
 
 用户追加需求：「导出后希望在对应的工作区里直接用」。实现（未提交，等指令）：
