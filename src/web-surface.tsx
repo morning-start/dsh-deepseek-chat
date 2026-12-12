@@ -40,6 +40,7 @@ function noticeText(notice: WebsiteNotice | null | undefined, t: (text: string) 
     case 'export-save-failed': return t('导出已生成，但保存失败')
     case 'export-not-ready': return t('网页还没准备好，请稍后再导出')
     case 'export-no-conversation': return t('当前没有可导出的对话，请先打开一个会话')
+    case 'export-reasoning-unrecognized': return t('本次导出未包含思考过程：站点结构未识别')
     case 'export-workspace-saved': return t('已导出到工作区的 .dsh-chat/exports')
     case 'export-workspace-failed': return t('导出到工作区失败，请重试')
     case 'export-workspace-unsupported': return t('当前 DSH 不支持写入工作区，请改用「导出为 Markdown/JSON」')
@@ -598,6 +599,7 @@ export function DshChatWebSurface({ bridge, nativeBrowser }: PropsRuntime<'shell
         }
         const file = websiteExportFile(result, title)
         if (!file) { if (active()) bridge.reportWebsiteNotice(generation, 'export-rejected'); disposeExportSelection(); return }
+        if (result.features?.reasoning === 'unrecognized') bridge.reportWebsiteNotice(generation, 'export-reasoning-unrecognized')
         // «Export to workspace» writes through the Host (path stays there); the
         // save dialog remains the default target.
         if (workspace && bridge.saveWebsiteExportToWorkspace) {

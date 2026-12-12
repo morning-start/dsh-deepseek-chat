@@ -17,7 +17,7 @@
 - [x] 1. 门禁：接线扫描（`exportReasoning` 五层）、allowlist、`UNWIRED_BUDGET` ratchet、提示码闭集校验 —— `scripts/check-website-export.mjs` | check: 删一处字段或一个词条 → 退出码非 0；恢复为 0
 - [x] 2. guest 采集与分离：读 `.ds-think-content`、正文显式剔除、JSON `assistant.reasoning`、Markdown 折叠段 —— `src/website-export.ts`、`tests/browser/website-export.fixture.js` | deps: 1 | check: fixture 四例（有/无/混合/折叠）+ 负向断言「正文不含思考文本」
 - [x] 3. 开关 `exportReasoning`（默认关）贯通 schema / 默认值与校验 / client / 设置页 / web-surface —— 五个文件 | deps: 2 | check: 关态输出逐字不变；开态字段出现；ratchet 降到 0
-- [ ] 4. 标记与降级：`features.reasoning`、Markdown 文件头、think 缺失降级与提示码 —— `src/website-export.ts`、`src/web-surface.tsx`、`locale/*` | deps: 3 | check: M1 两条 Given + 中英词条 + 闭集绿
+- [x] 4. 标记与降级：`features.reasoning`、Markdown 文件头、think 缺失降级与提示码 —— `src/website-export.ts`、`src/web-surface.tsx`、`locale/*` | deps: 3 | check: M1 两条 Given + 中英词条 + 闭集绿
 - [ ] 5. 工作区一致性与文档：工作区 fixture 断言 + README×2 + requirements + design §11 + handoff + worklog | deps: 4 | check: 工作区载荷含 `features`；全量门禁绿
 
 ## Dispatch
@@ -46,4 +46,11 @@
 - Did: `src/preferences.ts`、`src/preferences-schema.ts`、`src/ui.tsx`（`ExportReasoningSettings`）、`src/web-surface.tsx`、`scripts/check-website-export.mjs`（WIRING 四层、budget 0、两条新断言）。
 - Evidence: `node scripts/check-website-export.mjs` → `passed=True cases=72/72 assertions=35`，exit 0；`the reasoning switch is wired in every layer (unwired 0/0)`；fixture 仍证明关态与"页面有无思考块"无关。
 - 偏差记录: 批 0 的 WIRING 列表把 client.ts 与 website-export.ts 都列进来，实测这两层都不该出现偏好字面量（client 只转发命令、guest 只接收值），若强留会逼出假引用。故收窄为四层，用预算 0 固定。
+- Outcome: done
+## 4. 文件标记与改版降级
+
+- Saw: 开启开关后，文件里除了思考段本身没有任何"这份含不含思考"的元信息；站点把 `.ds-think-content` 拿掉时，现有代码会静默地什么都不读，用户与下游都无从判断。
+- Decided: 三值状态 `included | none | unrecognized`——"要求了思考且读到"、"页面有思考钩子但这几轮没有"、"钩子都不见了（站点改版）"。① JSON 顶层 `features.reasoning`；② Markdown 头部 `> 含思考过程：是 / 否 / 未识别（站点结构未识别）`；③ **开关关闭时完全不写标记**，保住"关态输出等于改动前"；④ `unrecognized` 仍然导出成功，宿主给非阻断提示 `export-reasoning-unrecognized`；正文容器缺失才继续整份失败。
+- Did: `src/website-export.ts`（状态计算、JSON `features`、Markdown 头部、结果对象带 `features`、`parseWebsiteExport` 校验三值枚举）；`src/web-surface.tsx`（保存前报降级提示 + 新提示文案）；`src/ui.tsx`（提示码入联合类型）；两份 locale 补词条；fixture 4 例、check 2 条断言。
+- Evidence: `node scripts/check-website-export.mjs` → `passed=True cases=76/76 assertions=37`，exit 0；其中 `a page without the reasoning hook degrades instead of failing` 与 `a page that has the hook but no reasoning in these turns says no` 分别锁定两条降级分支；提示码闭集仍为绿（20→21 个码）。
 - Outcome: done

@@ -38,7 +38,8 @@
     "未命名工作区": "Untitled workspace",
     "已导出到工作区的 .dsh-chat/exports": "Exported into the workspace at .dsh-chat/exports",
     "导出到工作区失败，请重试": "Exporting to the workspace failed. Try again.",
-    "当前 DSH 不支持写入工作区，请改用「导出为 Markdown/JSON」": "This DSH cannot write into a workspace. Use Export as Markdown/JSON instead.",    "对话已导出": "Conversation exported",
+    "当前 DSH 不支持写入工作区，请改用「导出为 Markdown/JSON」": "This DSH cannot write into a workspace. Use Export as Markdown/JSON instead.",
+    "对话已导出": "Conversation exported",
     "对话已开始导出": "Conversation download started",
     "导出失败，请重试": "Export failed. Try again.",
     "对话超过 8 MB，请缩小范围后导出": "Conversation exceeds 8 MB. Narrow the range and retry.",
@@ -184,6 +185,7 @@
     "在浏览器中打开": "Open in browser",
     "「DeepSeek Chat」插件与当前DSH版本不兼容，建议更新插件或DSH版本": "The \"DeepSeek Chat\" plugin is not compatible with this DSH version. Please update the plugin or DSH.",
     "交换左右位置": "Swap left/right order",
-    "反转按钮位置": "Reverse button order"
+    "反转按钮位置": "Reverse button order",
+    "本次导出未包含思考过程：站点结构未识别": "This export does not include reasoning: the page layout was not recognised"
   }
 }

@@ -77,6 +77,7 @@ export type WebsiteNotice = 'link-unavailable' | 'download-failed' | 'download-t
   | 'export-failed' | 'export-too-large' | 'export-busy' | 'export-unsupported' | 'export-saved' | 'export-requested'
   | 'export-empty-selection' | 'export-timeout' | 'export-rejected' | 'export-save-failed' | 'export-not-ready'
   | 'export-no-conversation' | 'export-workspace-saved' | 'export-workspace-failed' | 'export-workspace-unsupported'
+  | 'export-reasoning-unrecognized'
 
 export interface DshChatUIBridge {
   getSnapshot(): DshChatViewState

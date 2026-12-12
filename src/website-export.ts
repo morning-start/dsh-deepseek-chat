@@ -15,7 +15,11 @@ export const WEBSITE_EXPORT_BUDGET_MS = 12_000
 export type WebsiteExportFormat = 'markdown' | 'json'
 export type WebsiteExportReason = 'loading' | 'structure' | 'no-messages' | 'busy' | 'too-large' | 'unstable' | 'timeout' | 'empty-selection'
 export type WebsiteExport =
-  | { readonly kind: 'file'; readonly format: WebsiteExportFormat; readonly text: string; readonly turns: number }
+  | {
+    readonly kind: 'file'; readonly format: WebsiteExportFormat; readonly text: string; readonly turns: number
+    /** Only present when the export asked for reasoning. */
+    readonly features?: { readonly reasoning: 'included' | 'none' | 'unrecognized' }
+  }
   | { readonly kind: 'failed'; readonly reason: WebsiteExportReason; readonly detail?: string }
 
 /** Only the three fields the official saver needs; nothing else leaves this module. */
@@ -63,6 +67,12 @@ export function parseWebsiteExport(value: unknown): WebsiteExport | null {
   if (record.text.includes('\u0000') || utf8Length(record.text) > WEBSITE_EXPORT_MAX_BYTES) return null
   if (typeof record.turns !== 'number' || !Number.isInteger(record.turns) || record.turns < 1
     || record.turns > WEBSITE_EXPORT_MAX_TURNS) return null
+  if (record.features !== undefined) {
+    if (typeof record.features !== 'object' || record.features === null) return null
+    const state = (record.features as Record<string, unknown>).reasoning
+    if (state !== 'included' && state !== 'none' && state !== 'unrecognized') return null
+    return { kind: 'file', format: record.format, text: record.text, turns: record.turns, features: { reasoning: state } }
+  }
   return { kind: 'file', format: record.format, text: record.text, turns: record.turns }
 }
 
@@ -365,12 +375,19 @@ export function collectWebsiteExport(doc: Document, origin: string, format: stri
         return { index, user, assistant, reasoning: reasoningText }
       }
       const readTurns = picked.map((turn, index) => readTurn(turn, index + 1))
+      // Three states, because "asked for reasoning and got none" has two different
+      // causes: the page has the hook but these turns have none, or the hook is gone
+      // (site changed) and we must not claim the conversation had no reasoning.
+      const reasoningState = !reasoning ? 'off'
+        : readTurns.some(turn => Boolean(turn.reasoning)) ? 'included'
+          : doc.querySelector('.ds-think-content') ? 'none' : 'unrecognized'
       let text: string
       if (format === 'json') {
         text = JSON.stringify({
           schema: 'dsh-chat-export/v1',
           conversation: { title: conversationTitle, url: view.location.href, exportedAt: new Date().toISOString() },
           scope: selectionOnly ? { kind: 'selected', turns: readTurns.length, total } : { kind: 'all', turns: readTurns.length },
+          ...(reasoning ? { features: { reasoning: reasoningState } } : {}),
           turns: readTurns.map(turn => ({
             index: turn.index, user: { text: turn.user },
             assistant: turn.assistant ? { markdown: turn.assistant, ...(reasoning ? { reasoning: turn.reasoning || null } : {}) } : null,
@@ -380,7 +397,10 @@ export function collectWebsiteExport(doc: Document, origin: string, format: stri
         const parts = [`# ${conversationTitle}`, '',
           `> 来源：${view.location.href}`,
           `> 导出时间：${new Date().toISOString()}`,
-          `> 范围：${selectionOnly ? `选中轮次（${readTurns.length}/${total}）` : `整段（${total} 轮）`}`, '']
+          `> 范围：${selectionOnly ? `选中轮次（${readTurns.length}/${total}）` : `整段（${total} 轮）`}`,
+          ...(reasoning
+            ? [`> 含思考过程：${reasoningState === 'included' ? '是' : reasoningState === 'unrecognized' ? '未识别（站点结构未识别）' : '否'}`]
+            : []), '']
         for (const turn of readTurns) {
           parts.push('## 用户', '', turn.user || '（无文字内容）', '')
           if (!turn.assistant) continue
@@ -400,7 +420,7 @@ export function collectWebsiteExport(doc: Document, origin: string, format: stri
         return size
       })()
       if (bytes > maxBytes) return failed('too-large')
-      return { kind: 'file', format, text, turns: readTurns.length }
+      return { kind: 'file', format, text, turns: readTurns.length, ...(reasoning ? { features: { reasoning: reasoningState } } : {}) }
     } catch {
       return failed('structure')
     }

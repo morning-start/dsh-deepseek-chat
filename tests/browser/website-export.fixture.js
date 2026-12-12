@@ -313,7 +313,30 @@ const run = async () => {
     Boolean(offMarkdown && offMarkdown.kind === 'file' && withoutThink && withoutThink.kind === 'file'
       && stamp(offMarkdown.text) === stamp(withoutThink.text)))
 
-  return { passed: results.every(item => item.passed), expectedCases: 72, actualCases: results.length, results,
+
+  // ---- reasoning marker and degradation ----
+  mount(shape(2, { think: { where: 'sibling', text: thinkText } }))
+  const markedJson = await collect('json', '测试会话', { reasoning: true })
+  const markedMarkdown = await collect('markdown', '测试会话', { reasoning: true })
+  check('the file states that reasoning is included', Boolean(markedJson && markedJson.kind === 'file'
+    && markedJson.features?.reasoning === 'included'
+    && markedMarkdown && markedMarkdown.kind === 'file' && markedMarkdown.text.includes('> 含思考过程：是')))
+  check('with the switch off the file carries no reasoning marker', Boolean(offMarkdown && offMarkdown.kind === 'file'
+    && !offMarkdown.text.includes('含思考过程')))
+
+  mount(shape(2))
+  const degradedMarkdown = await collect('markdown', '测试会话', { reasoning: true })
+  const degradedJson = await collect('json', '测试会话', { reasoning: true })
+  check('a page without the reasoning hook degrades instead of failing', Boolean(degradedJson && degradedJson.kind === 'file'
+    && degradedJson.features?.reasoning === 'unrecognized'
+    && degradedMarkdown && degradedMarkdown.kind === 'file' && degradedMarkdown.text.includes('未识别')))
+
+  mount(shape(2), { extra: '<div class="ds-think-content"><p>页面别处有思考</p></div>' })
+  const elsewhereJson = await collect('json', '测试会话', { reasoning: true })
+  check('a page that has the hook but no reasoning in these turns says no',
+    Boolean(elsewhereJson && elsewhereJson.kind === 'file' && elsewhereJson.features?.reasoning === 'none'))
+
+  return { passed: results.every(item => item.passed), expectedCases: 76, actualCases: results.length, results,
     source: 'production export module with a synthetic virtualised transcript; no DSH, website or real conversation' }
 }
 
