@@ -5,7 +5,7 @@ import path from 'node:path'
 
 const manifestPath = 'lib/build-manifest.json'
 const fixedInputs = [
-  'package.json', 'pnpm-lock.yaml', 'tsconfig.json', 'cordis.patch.yml', 'assets/icon.svg',
+  'package.json', 'pnpm-lock.yaml', 'tsconfig.json', 'cordis.patch.yml', 'icon.svg',
   'scripts/build.mjs', 'scripts/client-contract.mjs', 'scripts/check-artifact.mjs',
   'scripts/distribution-manifest.mjs', 'scripts/check-distribution.mjs',
 ]

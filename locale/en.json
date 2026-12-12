@@ -1,6 +1,7 @@
 {
   "meta": {
-    "title": "DeepSeek Chat"
+    "title": "DeepSeek Chat",
+    "description": "Chat on DeepSeek's website inside DSH and switch back to your HARNESS workspace; export whole conversations or selected turns."
   },
   "ui": {
     "外部登录页面": "External sign-in page",

@@ -38,13 +38,14 @@
       "default": "./lib/client.js"
     },
     "./package.json": "./package.json",
-    "./locale/*": "./locale/*"
+    "./locale/*": "./locale/*",
+    "./locale/*.json": "./locale/*.json"
   },
   "files": [
     "lib",
     "cordis.patch.yml",
     "README.md",
-    "assets/icon.svg",
+    "icon.svg",
     "locale"
   ],
   "scripts": {
@@ -133,5 +134,5 @@
     "semver": "7.8.5",
     "typescript": "5.8.3"
   },
-  "icon": "./assets/icon.svg"
+  "icon": "./icon.svg"
 }

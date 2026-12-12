@@ -1,4 +1,4 @@
-![DeepSeek Chat: switch between web chat and your workspace](<docs/images/readme-cover.png>)
+![DeepSeek Chat: switch between web chat and your workspace](docs/images/readme-cover.png)
 
 <h1 align="center">DeepSeek Chat</h1>
 
@@ -87,7 +87,7 @@ dsh plugin --profile desktop add /absolute/path/dsh-deepseek-chat-0.2.33.tgz
 
 ### CHAT and HARNESS
 
-![CHAT mode: DSH sidebar with the DeepSeek website chat](<docs/images/chat-overview.png>)
+![CHAT mode: DSH sidebar with the DeepSeek website chat](docs/images/chat-overview.png)
 
 - Browse, search and open website conversations in the DSH sidebar; start a chat with the top *New chat* control.
 - The conversation menu supports rename, pin, share and delete; the refresh icon reloads the page and list.
@@ -101,7 +101,7 @@ CHAT uses the website's own sign-in flow; the plugin never reads passwords or co
 
 ### Mode switcher
 
-![Text style CHAT and HARNESS switcher](<docs/images/mode-switch-text.webp>)
+![Text style CHAT and HARNESS switcher](docs/images/mode-switch-text.webp)
 
 **Settings → Chat settings → Switch buttons** offers text and icon styles. In text style both labels are editable (up to 10 columns; full-width characters count as two) and applied after **Save**; narrow sidebars truncate them with a tooltip.
 

@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "description": "Project checks for dsh-deepseek-chat, following the DSH plugin bundle standard. Run them with the dsh_project_check tool, or with scripts/check-project.mjs from dsh-plugin-creator.",
+  "rules": [
+    {
+      "id": "docs:links",
+      "type": "doc-links",
+      "exclude": [
+        "^\\.dsh-memory/",
+        "^tmp/",
+        "^artifacts/",
+        "^\\.\\./artifacts/"
+      ]
+    },
+    {
+      "id": "locale:parity",
+      "type": "locale-parity",
+      "files": [
+        "locale/en.json",
+        "locale/zh-CN.json"
+      ]
+    },
+    {
+      "id": "bundle:entry",
+      "type": "file-exists",
+      "path": "lib/index.js"
+    },
+    {
+      "id": "bundle:client",
+      "type": "file-exists",
+      "path": "lib/client.js"
+    },
+    {
+      "id": "bundle:manifest",
+      "type": "file-exists",
+      "path": "lib/build-manifest.json"
+    },
+    {
+      "id": "bundle:patch",
+      "type": "json-field",
+      "path": "package.json",
+      "field": "dsh.bundle.patch",
+      "equals": "./cordis.patch.yml"
+    },
+    {
+      "id": "manifest:dsh-shape",
+      "type": "manifest-shape",
+      "manifest": "package.json"
+    },
+    {
+      "id": "inject:declared",
+      "type": "undeclared-inject",
+      "root": "."
+    },
+    {
+      "id": "depends:bare-name",
+      "type": "bare-name-dependency",
+      "root": ".",
+      "exclude": [
+        "^scripts/"
+      ]
+    },
+    {
+      "id": "session:messages",
+      "type": "session-message-identity",
+      "root": "."
+    },
+    {
+      "id": "session:custom-event",
+      "type": "custom-session-event",
+      "root": "."
+    },
+    {
+      "id": "release:pipeline",
+      "type": "release-pipeline",
+      "workflow": ".github/workflows/release.yml"
+    }
+  ]
+}

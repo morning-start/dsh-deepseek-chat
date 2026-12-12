@@ -1,4 +1,4 @@
-![DeepSeek Chat：CHAT 与 HARNESS 一键切换](<docs/images/readme-cover.png>)
+![DeepSeek Chat：CHAT 与 HARNESS 一键切换](docs/images/readme-cover.png)
 
 <h1 align="center">DeepSeek Chat</h1>
 
@@ -87,7 +87,7 @@ dsh plugin --profile desktop add /absolute/path/dsh-deepseek-chat-0.2.33.tgz
 
 ### CHAT 与 HARNESS
 
-![CHAT 模式：DSH 侧栏与 DeepSeek 官网聊天页面](<docs/images/chat-overview.png>)
+![CHAT 模式：DSH 侧栏与 DeepSeek 官网聊天页面](docs/images/chat-overview.png)
 
 - CHAT 内嵌官网聊天：侧栏浏览对话、搜索、打开历史会话，顶部“新会话”开始聊天。
 - 对话右侧菜单可重命名、置顶、分享和删除；点击“对话”右侧刷新图标更新网页与列表。
@@ -101,7 +101,7 @@ CHAT 使用官网自己的登录流程，插件不读取密码或 Cookie。Googl
 
 ### 模式切换器
 
-![文字样式：CHAT 与 HARNESS 模式切换按钮](<docs/images/mode-switch-text.webp>)
+![文字样式：CHAT 与 HARNESS 模式切换按钮](docs/images/mode-switch-text.webp)
 
 **设置 → Chat 设置 → 切换按钮** 提供文字样式与图标样式。文字样式下两个按钮的文案都可自定义（最多 10 列宽，全角字符按 2 列计），保存后生效；侧栏较窄时自动截断，悬停显示完整内容。
 

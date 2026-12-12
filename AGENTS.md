@@ -107,6 +107,19 @@
 
 ## 验证命令
 
+按 DSH 插件标准先跑三道结构化门禁（2026-12 起）：
+
+```bash
+# 包结构体检（DSH 插件 bundle 标准）
+dsh_plugin_check .
+# 项目规则（checks.json：文档链接、多语言 key 对齐、bundle 形状、inject 声明等 12 条）
+dsh_project_check .
+# 发行就绪（打包内容、引擎兼容、阻塞项）；必要时 rehearse 在一次性沙盒里装一遍
+dsh_plugin_release check .
+```
+
+再跑项目自己的检查：
+
 ```bash
 pnpm typecheck
 pnpm release:prepare && pnpm check:distribution

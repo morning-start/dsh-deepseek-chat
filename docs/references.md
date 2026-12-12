@@ -185,7 +185,7 @@ Mac真实DSH的AX/截图确认顶部按钮可达、鼠标及Shift-Tab/Enter可�
 ## W018名称与管理图标核查（2026-10-10）
 
 - [固定rc.2 Plugin display metadata](https://github.com/deepseek-ai/deepseek-harness/blob/639ed015397290b3745d163aafe02ffee4aa3f84/docs/cookbook/adding-a-package.md#plugin-display-metadata)及[固定app-boot元数据说明](https://github.com/deepseek-ai/deepseek-harness/blob/639ed015397290b3745d163aafe02ffee4aa3f84/packages/boot/app-boot/README.md#reading-plugin-display-metadata)：已读取正文，package.json需通过exports可见，icon为相对文件路径且包含在files中；支持自包含SVG、不超过256 KiB。manifest图标适配管理列表，不替换产品品牌。官方master另有./icon支持，本项目只使用rc.2已确认的顶层icon。
-- 新SSH地址git@github.com:xingxingbk-git/dsh-chat.git已通过git ls-remote读取HEAD=39cce8b7134937a58174037f38f20d0402f9db4a；仅证明地址可访问，不宣称本轮源码已推送。gh未登录，不要求用户另行授权，使用现有SSH完成只读验证。
+- 新SSH地址github.com:xingxingbk-git/dsh-chat（SSH）已通过git ls-remote读取HEAD=39cce8b7134937a58174037f38f20d0402f9db4a；仅证明地址可访问，不宣称本轮源码已推送。gh未登录，不要求用户另行授权，使用现有SSH完成只读验证。
 
 ## W019配置与重启调查（2026-10-10）
 

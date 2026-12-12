@@ -379,7 +379,7 @@
 - 用户进一步明确“加载中”是状态展示。最终为非交互div（role=status、aria-busy），文本后放官方IconLoadingOutlineRegular并复用既有旋转/减少动画；无按钮外观、边框、点击或焦点。加载时不提供重新加载动作，退出中同类纯状态；原登录按钮、账号、登录记忆及真实错误区/重试保留。未改变状态来源、认证或guest流程。
 - 继续同一0.2.6，不加号；中英文现各122条，废弃说明词条已删除。node scripts/build.mjs、check-distribution（24 compiled files、4 shared modules）及git diff --check成功；静态确认旧说明变量/类在src/lib均不存在，无新增/运行测试或live UI检查。
 - 最终包artifacts/dsh-deepseek-chat-0.2.6-bbf924ed6e9c.tgz，32文件，SHA256=bbf924ed6e9c3b9ca6e0c40a8ec08bb1e195ff0f49163875e2a9627a20848857。包内32/32同项目；正常quit原DSH并确认结束，官方CLI原desktop安装exit0，32/32安装文件同包、持久依赖指向bbf9候选。normal open后已确认DSH主进程存在。
-- 原旧MCP兼容警告未修改/豁免。当前Codex/macOS，main/HEAD 40b7dae，实际根目录DeepSeek Chat，保留原未提交工作；无新DSH/home/profile、无账号清理、无Git/npm操作。用户可查看首次打开的真实效果；未把构建与安装核对当作视觉验收通过。
+- 原旧MCP兼容警告未修改/豁免。当前Codex/macOS，main/HEAD 40b7dae，实际根目录DeepSeek Chat，保留原未提交工作；无新DSH home 与 profile、无账号清理、无Git/npm操作。用户可查看首次打开的真实效果；未把构建与安装核对当作视觉验收通过。
 
 ## 0.2.6 未登录文案精简（历史ff36候选，加载分支已由上方统一方案替代）
 
@@ -397,7 +397,7 @@
 - 账号卡已移除昵称首字母头像和专用CSS；昵称/状态左对齐、退出动作靠右，保留窄宽换行和长昵称截断，收紧标题及登录记忆分隔间距。不增加官网头像读取或图片数据通道。
 - 版本仍0.2.6（本轮仅从0.2.5递增一次）。实际构建和分发检查成功：24 compiled files、4 shared modules；git diff --check通过。主源码相对HEAD净+16行（包含新增10行查表及4行JSON声明），双语JSON新增266行主要为文案数据；未新增运行时依赖。既有website-settings与website-navigation沿用精简候选，本次补译不改其同步流程；website-header/share-copy/typography/session/server/mode相对HEAD无差异。
 - 新包artifacts/dsh-deepseek-chat-0.2.6-c47d63419f89.tgz，32文件，SHA256=c47d63419f8979d8a0afe06a36d82b9e7716b300e38286358b18928412872fc8。包内32/32文件同项目；正常退出旧DSH后，官方CLI在原desktop安装退出0，32/32安装文件同包，持久依赖引用c47d候选。normal open已重开，DSH 0.2.1-rc.2进程存在。
-- CLI仍提示原有旧MCP插件不兼容；未修改或豁免它。无live Cordis Inspect，不新增/运行测试、不另建DSH/home/profile、不清理账号/用户数据，不将构建/安装一致性写成真实中英切换或视觉验收通过。
+- CLI仍提示原有旧MCP插件不兼容；未修改或豁免它。无live Cordis Inspect，不新增/运行测试、不另建DSH home 与 profile、不清理账号/用户数据，不将构建/安装一致性写成真实中英切换或视觉验收通过。
 - 当前Codex/macOS，实际项目DeepSeek Chat，main/HEAD 40b7dae，保留所有本轮未提交工作。最近fetch因GitHub HTTPS失败，未合并/覆盖本地。未stage/commit/push、未npm发布；下一步由用户确认中英文菜单/Chat设置、官网实际Language和无头像排版。未验收候选继续使用0.2.6；发布需用户另行指示。
 
 ## 0.2.6 仅同步官网候选（2026-10-22，历史，已由上方补译版替代）
@@ -407,7 +407,7 @@
 - 相对开工HEAD 40b7dae，业务源码+135/-158，净减少23行；无新增模块。原website-header/share-copy/typography/session/server/mode源码无差异，既有登录范围及分享修复保持。版本0.2.5→0.2.6只递增一次，继续此候选不再加号。
 - 实际完成：node scripts/build.mjs成功；check-distribution成功（23 compiled files、4 shared modules）；git diff --check成功。删除字典后首次编译发现设置页两处残余调用，已修正并重建成功。未新增/运行测试，无live Cordis Inspect，不把静态官方源码核查或文件一致性当作真实语言切换验收。
 - 最终包artifacts/dsh-deepseek-chat-0.2.6-805eaacda3f4.tgz，31文件，SHA256=805eaacda3f48cbba6605bd668ad42b63af5e21c4ce085a00c0bb5dfc5491fb3。逐文件同项目分发源；官方CLI在原desktop安装退出0，31/31安装文件一致且无翻译模块，profile依赖引用最终哈希包。正常quit初次检查仍在退出时未启动安装，稍后确认结束才重装；normal open后DSH 0.2.1-rc.2进程存在。
-- 本轮25bad和30b2两个过期候选经哈希/引用核对后已清理，打包临时tgz也已清理；保留最终805e及原已验收0.2.5。没有另建DSH/home/profile或清理账号/用户数据。CLI原有旧MCP插件兼容告警未修改或豁免。
+- 本轮25bad和30b2两个过期候选经哈希/引用核对后已清理，打包临时tgz也已清理；保留最终805e及原已验收0.2.5。没有另建DSH home 与 profile或清理账号/用户数据。CLI原有旧MCP插件兼容告警未修改或豁免。
 - 待用户实际确认：DSH通用设置中文→英文→中文时，内嵌官网实际语言选项与界面随之变化、账号/对话保留，Chat设置仅账号内容。官网尚无可用公开设置入口时等待可操作状态，不伪称登录页无条件强改。新界面及语言真实效果未验收。
 - 前一fetch因GitHub HTTPS SSL_ERROR_SYSCALL未成功；没有merge/pull覆盖本地，远端引用未当作新实读结果。源码/lib及上下文文档仍在本地，未stage/commit/push或npm发布。下一步用户验收；收到当轮明确发布指令后才发布0.2.6。
 
@@ -418,7 +418,7 @@
 - 设置页改为账号卡和只读“界面同步”卡，保留登录/继续登录、退出、记忆状态及错误重试；采用官方Button和已确认dsw主题token，长昵称截断/英文可换行。中英文README与需求、架构、路线、references已同步，撤下含旧语言选择器的设置截图，不伪造新实机图。
 - 官方证据为本机DSH 0.2.1-rc.2 locale分发源码syncDocumentLanguage/getSnapshot/subscribe/locale/change及settings.section类型契约。无可用live Cordis Inspect，不把源码核对称为实时接口调用。0.2.5的website-header/share-copy/typography/session/server/mode源码无差异，保持既有已验收范围。
 - 实际执行：node scripts/build.mjs成功；node scripts/check-distribution.mjs成功（24 compiled files、4 shared modules）；git diff --check成功。未新增/运行单元、浏览器或GUI测试。npm pack --ignore-scripts生成32文件，逐文件同项目分发源。
-- 本地包：artifacts/dsh-deepseek-chat-0.2.6-25bad45452e5.tgz，SHA256=25bad45452e5ea66b7882a944853e48521aed29cb645590d6c90e4d385db3f89。正常quit旧DSH确认结束后，官方CLI plugin --profile desktop add该包退出0；原desktop安装版本0.2.6、32/32文件与包一致。正常open重开，DSH 0.2.1-rc.2进程存在。未创建新的DSH/home/profile，未清理账号或用户数据。
+- 本地包：artifacts/dsh-deepseek-chat-0.2.6-25bad45452e5.tgz，SHA256=25bad45452e5ea66b7882a944853e48521aed29cb645590d6c90e4d385db3f89。正常quit旧DSH确认结束后，官方CLI plugin --profile desktop add该包退出0；原desktop安装版本0.2.6、32/32文件与包一致。正常open重开，DSH 0.2.1-rc.2进程存在。未创建新的DSH home 与 profile，未清理账号或用户数据。
 - CLI仍提示已有无关@deepseek-ai/dsh-mcp-client@0.2.0-rc.2与DSH 0.2.1-rc.2不兼容；本轮未修改它或给予版本豁免。不能把此告警视为本插件安装失败，亦未伪称其它插件兼容。
 - 待用户确认：DSH通用设置中英文往返时，插件菜单/设置和已登录官网跟随；CHAT设置无独立语言选择；账号和对话保持，新排版明暗/窄宽实际效果。未登录官网缺少公开设置入口时，官网登录后才同步语言。真实运行效果尚未验收，不把编译与文件核对当作UI通过。
 - 所有源码、新i18n模块、lib及文档在本地，未stage/commit/push。后续若调整本轮候选仍沿用0.2.6，验收后须用户明确发出当轮npm发布指令；勿重新加号或复活此前已撤回的原生顶部实验。
@@ -1024,13 +1024,13 @@
 
 ## 本机 Git 同步快照 · 2026-10-10 · T13
 
-- 用户要求拉取最新代码，并确认仓库已改名为 dsh-chat。当前本机真实目录为 `/Users/huangxingzhou/Documents/编程项目/dsh-chat`；旧 dsh-duo 目录不存在，不创建重复仓库或嵌套目录。下方 W019 路径与运行结果属于历史设备记录。
+- 用户要求拉取最新代码，并确认仓库已改名为 dsh-chat。当前本机真实目录为 `~/Documents/编程项目/dsh-chat`；旧 dsh-duo 目录不存在，不创建重复仓库或嵌套目录。下方 W019 路径与运行结果属于历史设备记录。
 - 协调者：本地 Codex 主 Agent 执行 Git 同步与记录；ui_contract 只读核对拉取前文档，未修改文件。拉取后新规则由主 Agent 读取，分工已结束。
 - 开工 main 为 `e1a19e2`、工作区干净。fetch 确认落后 8 个提交且没有本地独有提交；`git merge --ff-only origin/main` 成功至 `1f537ff0cba08b2a7b75049f95e42ebeec226dc3`。
 - 已用 `git ls-remote` 核对新仓库 main 与本地 HEAD 一致，将 origin fetch/push URL 改为 `https://github.com/xingxingbk-git/dsh-chat.git`，保留 HTTPS 方式。HEAD 与 origin/main 为 0 ahead / 0 behind；源码版本为 0.1.5，本轮仅同步，不递增版本。
 - 没有执行构建、测试、安装、提交或推送；未清理产物或改插件功能。本轮只追加 handoff/worklog 同步记录，记录尚未提交；拉取的新代码已与远端一致。后续功能工作按下方 W019 状态继续，不能把本轮 Git 同步当作新的功能验收。
 
-更新日期：2026-10-10（Asia/Shanghai）。W019 / **0.1.5本地验收候选**，单Agent Codex/macOS，无并行Agent。本轮工作收尾交还用户；main基线0df604f，0.1.4→0.1.5已递增一次，同轮调试不再涨号。不stage/commit/push。实际目录/仓库为/Users/ui/Downloads/dsh-chat、git@github.com:xingxingbk-git/dsh-chat.git。
+更新日期：2026-10-10（Asia/Shanghai）。W019 / **0.1.5本地验收候选**，单Agent Codex/macOS，无并行Agent。本轮工作收尾交还用户；main基线0df604f，0.1.4→0.1.5已递增一次，同轮调试不再涨号。不stage/commit/push。实际目录/仓库为~/Downloads/dsh-chat、github.com:xingxingbk-git/dsh-chat（SSH）。
 
 ## 当前目标与范围
 

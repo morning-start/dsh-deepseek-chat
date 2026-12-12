@@ -1,0 +1,7 @@
+{
+  "category": "dev",
+  "description": {
+    "en": "Chat on DeepSeek's website inside DSH and switch back to your HARNESS workspace; export whole conversations or selected turns.",
+    "zh": "在 DSH 内使用 DeepSeek 官网聊天，随时切回 HARNESS 工作区；支持整段或按轮次导出会话。"
+  }
+}

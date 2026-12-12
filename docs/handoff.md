@@ -13,6 +13,27 @@
 - **仍未通过（既有环境问题，与本次改动无关）**：`check-sidebar-rows` 的「row height matches the native 32px session row」（Windows 字体/几何）、`check-shortcut-capture` 的 `enter()` 空节点（在未改动的 HEAD 源码上同样失败）。
 - **待用户确认**：`package.json` 的 `repository` 指向 `xingxingbk-git/dsh-deepseek-chat`，而远端 `origin` 是 `morning-start/dsh-deepseek-chat`。两者不一致，需确认哪个是权威地址后再改（会影响 npm 包元数据）。
 
+## 2026-12-12 仓库标准化（按 DSH 插件标准）
+
+用户要求「按照 DSH 插件标准优化当前项目」。三道官方门禁现在全绿，未提交：
+
+- **`dsh_plugin_check`**：0 fail / 3 warn / 19 pass。三项警告均为刻意接受：`patch-scope`（本插件就是全局 CHAT/HARNESS 切换器，挂在所有 preset）、`privacy:emails`（`tests/website-links.test.ts`、`scripts/check-website-bootstrap.mjs` 里的 URL userinfo 是安全测试样例，不是联系人地址）、`security:capabilities`（webview 网络与工作区写盘是功能本身）。
+- **`dsh_project_check`（checks.json）**：12/12 通过——`docs:links` 124 条相对链接全解析、`locale:parity` 182/182 对齐、bundle 入口/客户端/manifest 存在、`dsh.bundle.patch` 正确、`manifest:dsh-shape`、`inject:declared`（155 源文件）、`depends:bare-name`、`session:messages`、`session:custom-event`、`release:pipeline`。
+- **`dsh_plugin_release check`**：11/11 通过（无阻塞项）；`rehearse` 在一次性沙盒 `rollback` 里打包→安装→读取组合配置成功，并给出回滚命令 `dsh plugin --profile sb-rollback remove dsh-deepseek-chat`。
+
+改动清单：
+
+- **标准文件**：新增 `checks.json`（12 条标准规则）、`market.json`（category dev，中英描述）、`.github/workflows/release.yml`（tag 驱动 check→pack→publish→GitHub Release，NPM_TOKEN 或 OIDC trusted publishing）。**注意：推 `v*` tag 会触发 npm 发布**；未配置 NPM_TOKEN / npm Trusted Publisher 时发布会失败而不是静默跳过。模板生成的那段发布脚本里有一段死代码（`exit 1` 之后还有 `echo` 与多余的 `fi`），已修正。
+- **图标**：`assets/icon.svg` 移到包根 `icon.svg`（标准布局），`package.json` 的 `icon`/`files`、`check-distribution`、`check-git-install`、`distribution-manifest`、architecture 说明同步。
+- **多语言**：`package.json` 增加 `"./locale/*.json"` 导出（Plugin Manager 取本地化标题/描述用）；两份 locale 的 `meta.description` 补中英；中文补齐 7 个此前只在英文里出现的 key（`快捷键`、`缓存策略`、`保持缓存`、`延迟释放`、`立即释放` 及两条说明），现已 182/182 对齐。
+- **隐私**：历史文档里作者本机路径（`/Users/huangxingzhou/...`、`/Users/ui/...`）改为 `~`；`DSH/home/profile` 的写法改成 `DSH home 与 profile`（检查器把 `/home/profile` 判成家目录路径）；SSH 地址去掉 `git@` 前缀。删除了 ignored 的 `artifacts/site-bundles/`（第三方站点 bundle）与旧检查日志。
+- **文档链接**：README / architecture 里的 `(<path>)` 形式统一为 `(path)`（标准规则不解析尖括号目标）；修掉 architecture 里一处相对路径（`src/...` → `../src/...`）；设计文档里一段示例不再写成链接形状。
+- **规则取舍**：`checks.json` 的 `docs:links` 排除 `^artifacts/` 与 `^\.\./artifacts/`——历史记录引用的候选包/证据目录本就不入库；`depends:bare-name` 排除 `^scripts/`——脚本是开发工具，不在插件 loader 闭包内（与工具箱仓库自身配置一致）。
+
+未跑：`pnpm check:git-install` 需要 `DSH_CHAT_INSTALL_PNPM` 指向 pnpm 的 **JS 入口**，本机只有 `pnpm.exe` 垫片（Node 会把它当 JS 解析而失败），因此该项未验；图标改动仍由 `check:distribution`（files 白名单全等）与 `rehearse`（真实 tarball 安装）覆盖。`check-sidebar-rows` 的 32px 行高与 `check-shortcut-capture` 的 `enter()` 空节点仍是既有环境问题。
+
+验证：`pnpm typecheck`、`release:prepare` + `check:distribution`（42 编译文件）、`check:website-export`（64 fixture + 28 源码断言）通过；沙盒 `default` 上插件仍正常加载。
+
 ## 2026-12-12 未发布改动：导出交互重排（按用户反馈）
 
 用户指出上一版入口不合适，要求：**先选格式，再选工作区；左上角按钮只用于导出到工作区；普通 Markdown/JSON 文件走会话行各自的按钮**。已按此重排（未提交）：

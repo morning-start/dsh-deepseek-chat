@@ -372,7 +372,7 @@ README 中英兼容范围改为「适配最新 DSH 0.2.2 发布线（含 RC/正�
 
 ## W004 · 2026-10-09 · T13 · 首次仓库同步
 
-- 用户授权连接 `git@github.com:xingxingbk-git/dsh-chat.git` 并推送项目。SSH 查询确认当时远端无 refs，初始化本地 main、添加 origin，使用既有 Git 身份。
+- 用户授权连接 `github.com:xingxingbk-git/dsh-chat`（SSH） 并推送项目。SSH 查询确认当时远端无 refs，初始化本地 main、添加 origin，使用既有 Git 身份。
 - 文件：首次提交 15 个项目文件，包含骨架、全部方案和接力文档；未上传依赖、构建产物、安装包、临时提取副本或凭据。
 - 执行限制：普通沙箱不允许写 `.git`，按用户已授权范围经工具权限提升完成 Git 操作；这不是产品或仓库故障，不需要修改安装包/权限作为后续实现步骤。
 - 交付：`git push -u origin main` 成功；本地 HEAD、远端 main 和远端默认 HEAD 同为 [`bb182ff`](https://github.com/xingxingbk-git/dsh-chat/commit/bb182ff70177c14da9b5f95b6ea9ea9f7b0180df)，工作区干净。
@@ -538,7 +538,7 @@ README 中英兼容范围改为「适配最新 DSH 0.2.2 发布线（含 RC/正�
 - 目标：用户指定全名dsh-chat，随后明确所有旧名都要改；用户要自行替换插件管理列表图标，明确不是侧栏DeepSeek品牌。基线main=39cce8b，开工干净；W017已由用户提交，本轮无并行分工。
 - 决策：全面同步包名、Host/Client name、patch、严格Typert贡献与dshChat namespace、DshChat类型、自有Slot/DOM/CSS前缀、测试/预览/构建许可与仓库文本；不留别名。按用户要求历史名称示例也统一，新旧版本hash不改，历史证据不作为本轮重装验收。
 - 图标：官方rc.2固定文档确认顶层icon/manifest export/files；新增assets/icon.svg和./package.json导出，Git源码安装fixture携带assets。简单自包含SVG作为可替换初始图标，用户后续修改保留；不替换DSH品牌。
-- 目录与远程：实际项目已在/Users/ui/Downloads/dsh-chat；旧授权写入根仍指原目录，首次普通写入因Operation not permitted失败，未改文件；后续通过已批准的本地目录写入执行。新SSH地址ls-remote成功、HEAD=39cce8b7134937a58174037f38f20d0402f9db4a，origin同步为新地址；gh未登录，不调用登录或读取凭据。
+- 目录与远程：实际项目已在~/Downloads/dsh-chat；旧授权写入根仍指原目录，首次普通写入因Operation not permitted失败，未改文件；后续通过已批准的本地目录写入执行。新SSH地址ls-remote成功、HEAD=39cce8b7134937a58174037f38f20d0402f9db4a，origin同步为新地址；gh未登录，不调用登录或读取凭据。
 - 版本：0.1.3→0.1.4，本轮改名/图标一次涨号。不修改DSH安装状态，旧插件升级需先禁用/移除，不能两份同时接管；新的guest可能需要正常重新网页登录。
 - 最终验证：28/28既有回归、生产类型构建与lazy工厂契约通过；pnpm10.33.2隔离source-only Git安装prepare成功、Host导入/Client注册通过（esbuild脚本许可提示仍保留）。本轮未重跑DSH pnpm11或更新应用。npm临时cache显式build后pack成功，17文件包括524-byte有效自包含SVG；名称/版本/两端产物及图标内容逐项匹配，SHA256=9efa18a1d75cbbd5dea8c7ed0ca749fbbbd09d91045d5b74ba7169789ee79197。Git跟踪文本及新lib无旧名，diff --check通过；图标真实管理页显示待用户安装验收。用户手动stage/commit/push，Agent不执行；所有工作与剩余目标记录于AGENTS/handoff/相关主文档，README只写使用者内容。
 
@@ -625,7 +625,7 @@ W019最终打包收尾：19文件包1d5ab1718f12（完整哈希见handoff），�
 
 ## W020 · 2026-10-10 · T13 · 拉取最新代码与仓库改名
 
-- 用户要求拉取最新项目代码，并确认仓库已改名。本机旧 dsh-duo 目录不存在；Codex 项目清单与实际 Git remote 确认同一项目位于 `/Users/huangxingzhou/Documents/编程项目/dsh-chat`，没有重新初始化、复制或创建嵌套仓库。
+- 用户要求拉取最新项目代码，并确认仓库已改名。本机旧 dsh-duo 目录不存在；Codex 项目清单与实际 Git remote 确认同一项目位于 `~/Documents/编程项目/dsh-chat`，没有重新初始化、复制或创建嵌套仓库。
 - 开工 main `e1a19e2`、工作区干净；fetch 得到 8 个远端新提交，本地无独有提交。`git merge --ff-only origin/main` 成功更新到 `1f537ff0cba08b2a7b75049f95e42ebeec226dc3`（Refine chat settings and session navigation）。
 - 最新 AGENTS/manifest 已使用 dsh-chat、版本 0.1.5。新 URL 的 `git ls-remote` 与 HEAD 一致，origin 从旧 HTTPS dsh-duo 地址更新为 `https://github.com/xingxingbk-git/dsh-chat.git`；复核 HEAD/origin/main 为 0/0。
 - 主 Agent 负责唯一 Git 写操作与上下文记录，ui_contract 仅只读拉取前文档；拉取后最新授权和交付规则由主 Agent 读取。仅改两份上下文同步记录，不修改功能或 README，不新增运行验收，不涨版本，不 stage/commit/push；记录保留本地供用户手动提交。
@@ -1557,3 +1557,16 @@ P1 交付后用户要求继续，按已拍板的「网页内复选框」形态�
 - `web-surface` 的 `export` 命令仍用 `workspace` 字段区分落点：有 `workspace` 走 Host 写盘，没有则走 `fileActions` 另存为；勾选模式保持只在会话行入口进入。
 
 验证：`pnpm typecheck`、`release:prepare` + `check:distribution`（42 编译文件）、`check:website-export` 64 项 fixture + 28 项源码断言全过（新增「标题行只做工作区、格式优先」「文件导出与按轮次在会话行」「无工作区时标题行禁用」）。未实机验收：两级菜单点击路径与真实落盘。未提交。
+### 2026-12-12 / 未发布：按 DSH 插件标准优化仓库
+
+用户要求「按照 DSH 插件标准优化当前项目」。用官方工具逐层收口，三道门禁全绿（未提交）。
+
+- `dsh_plugin_check`：0 fail / 3 warn / 19 pass。警告都是刻意的：本插件就是全局模式切换器（`patch-scope`）；`tests/website-links.test.ts` 与 `scripts/check-website-bootstrap.mjs` 里的 `user@host` 是「带 userinfo 的 URL 必须拒绝」的安全样例，不是联系人地址（`privacy:emails`）；webview 网络与工作区写盘是功能本身（`security:capabilities`）。
+- `dsh_project_check`：`checks.json` 12/12 通过（文档相对链接 124 条、locale 键 182/182、bundle 三件套、`dsh.bundle.patch`、manifest 形状、inject 声明、bare-name 依赖、session 消息身份/自定义事件、release 流水线）。
+- `dsh_plugin_release check`：11/11 无阻塞；`rehearse` 在一次性沙盒 `rollback` 完成「打包→安装→读回组合配置」，并打印回滚命令。
+
+改动：新增 `checks.json`、`market.json`（中英描述）、`.github/workflows/release.yml`（tag→check/pack/publish/release，NPM_TOKEN 或 OIDC；模板里发布段有一段 `exit 1` 之后的死代码和多余 `fi`，已修）；图标从 `assets/icon.svg` 移到包根 `icon.svg` 并同步 files/icon 与三个检查脚本；`package.json` 增 `./locale/*.json` 导出，两份 locale 补 `meta.description`，中文补齐 7 个只在英文出现的 key（182/182）；历史文档里的作者家目录改为 `~`、`DSH/home/profile` 改写（检查器把 `/home/profile` 当路径）、SSH 地址去 `git@`；README/architecture 的 `(<path>)` 链接统一为 `(path)`，修一处 docs 相对路径，设计文档示例不再呈链接形状；删除 ignored 的 `artifacts/site-bundles/` 与旧检查日志；`checks.json` 对 `^artifacts/`、`^\.\./artifacts/`、`^scripts/` 的排除都写清了理由。
+
+未跑：`pnpm check:git-install` 需要 `DSH_CHAT_INSTALL_PNPM` 指向 pnpm 的 JS 入口，本机只有 `pnpm.exe` 垫片，Node 把它当 JS 解析会报 SyntaxError，因此未验；图标改动由 `check:distribution` 与 `rehearse` 覆盖。`check-sidebar-rows` 的 32px、`check-shortcut-capture` 的空节点仍是既有环境问题。
+
+验证：typecheck、`release:prepare` + `check:distribution`（42 编译文件）、`check:website-export`（64 fixture + 28 断言）、沙盒加载均通过。未提交、未推送、未发布。

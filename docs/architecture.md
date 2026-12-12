@@ -16,7 +16,7 @@
 - **Guest 所有权**仅依赖模式/设置需求、账号与授权代次、Browser bridge、显式崩溃恢复；尺寸不能进入 acquire effect 或 ref callback 的依赖。窗口/侧栏/圆角/inert 更新只投影几何并请求快照。
 - **主文档事务**由 [website-bootstrap](../src/website-bootstrap.ts) 管理。初次 `loadURL`、列表刷新、显式重试、登录恢复后 `reload` 全部经同一入口；native 主文档导航也开始新 revision，子帧和站内导航不换文档。每个 revision 单独记录 DOM ready、加载完成和实际 guest `innerWidth` 回执。解除 `min-width:1024px` 后仍先遮蔽，直到 guest 尺寸回执与宿主内容框一致；普通已呈现文档 resize 不重走 bootstrap。超时只报告固定错误，不缩窄并暴露未适配页面。
 
-呈现门槛是“身份已验证 + 原侧栏已隐藏 + 顶部行已接管”。顶部行由 [website-header](<src/website-header.ts>) 统一识别：桌面结构优先用已知类名，响应式结构按几何（内容区顶部行）与公开语义（标题文本/可编辑标题/分享 aria-label）识别；对话页保留标题与唯一分享并隐藏官网菜单按钮，新会话页把该行标记为空行、隐藏其子控件并保留 48px。完全检测不到顶部行时以“缺失”放行，检测到但无法接管则保持等待并给重试。标题适配、原生收起控件、分享尺寸仍是增强证据。解除桌面最小宽度后立即再适配一次，覆盖站点重建响应式顶部行的瞬间。
+呈现门槛是“身份已验证 + 原侧栏已隐藏 + 顶部行已接管”。顶部行由 [website-header](../src/website-header.ts) 统一识别：桌面结构优先用已知类名，响应式结构按几何（内容区顶部行）与公开语义（标题文本/可编辑标题/分享 aria-label）识别；对话页保留标题与唯一分享并隐藏官网菜单按钮，新会话页把该行标记为空行、隐藏其子控件并保留 48px。完全检测不到顶部行时以“缺失”放行，检测到但无法接管则保持等待并给重试。标题适配、原生收起控件、分享尺寸仍是增强证据。解除桌面最小宽度后立即再适配一次，覆盖站点重建响应式顶部行的瞬间。
 - **首次迟到的 chrome**：headerless 首页完成后，若首条会话才创建 Share，或登录页通过 SPA 返回应用，可在同一文档内暂时宽布局测量再恢复，保留 URL、草稿和会话状态，不调用 reload/acquire。该测量有界（每文档 ≤2 次），且只有真正启动时才计入预算；站点尚未就绪而被跳过的机会不算消耗，站内切换会话可重新获得预算。原生收起、身份、标题/分享尺寸不能用一般 `status:ready` 代替证明。
 - **分享尺寸**：[website-header](../src/website-header.ts) 优先选择已验证标题行的唯一原生分享控件，排除隐藏重名按钮/歧义匿名图标。在桌面 `--l` 分支测量实际 SVG 与 padding（拒绝尚未提交的 `--xl`），只缓存有界几何。三种宽度共用一组采样几何：图标尺寸与 `.ds-button__background` 宽高取自桌面按钮，悬停背景以按钮中心对齐，避免官网按 `--xl` 断点放大。官网 tooltip（按钮外的“分享”文字）不受影响。不改颜色、点击目标或无障碍语义。已确认的原生行深度选择器让 React 换节点时也立即继承尺寸；不再强制任意20px。标题骨架行不能命中网站按钮组隐藏规则。
 - **异步结果**：导航、凭据恢复、下载完成都检查 owner/document/auth fence。迟到的旧 loadURL 错误、旧投影或导出结果不能跨文档/租约污染状态或触发保存。
@@ -337,7 +337,7 @@ DSH实际primary Node与内置pnpm11.7.0在独立consumer、空store和空元数
 
 插件包、两端name导出、bundle patch及Typert贡献package统一为dsh-chat；Host/Client同步使用dshChat namespace，注册键和自有DOM标记同用dsh-chat前缀，类型为DshChat*。不保留旧名别名，不同时安装两份插件。包名变更涉及新的browser accountStorageKey，按正常网页登录恢复账号历史，不迁移旧guest凭据。
 
-插件管理图片使用package.json顶层icon=./assets/icon.svg，导出./package.json供官方readPluginMeta发现，并将assets/icon.svg加入files及source-only Git安装fixture。DSH rc.2固定源码明确支持manifest相对路径、自包含SVG和256 KiB上限；不用网页DOM或侧栏Slot替换管理页图标。当前仅静态资源/打包验证，不宣称已安装UI验收。
+插件管理图片使用package.json顶层icon=./icon.svg（2026-12 起放到包根，符合 DSH 插件包标准布局；此前为./assets/icon.svg），导出./package.json供官方readPluginMeta发现，并将icon.svg加入files及source-only Git安装fixture。DSH rc.2固定源码明确支持manifest相对路径、自包含SVG和256 KiB上限；不用网页DOM或侧栏Slot替换管理页图标。当前仅静态资源/打包验证，不宣称已安装UI验收。
 
 ## 历史：W019精简设置与标题布局（2026-10-10，退出回退由W025取消）
 

@@ -57,14 +57,14 @@ for (const hook of ['preinstall', 'install', 'postinstall', 'prepare', 'prepack'
 assert(!expected.workspaces, 'Git distribution must not require a workspace build')
 assert.equal(expected.main, './lib/index.js')
 assert.equal(expected.exports?.['./client']?.default, './lib/client.js')
-for (const item of ['lib/index.js', 'lib/client.js', 'lib/types/index.d.ts', 'lib/types/client.d.ts', 'lib/build-manifest.json', 'cordis.patch.yml', 'assets/icon.svg']) {
+for (const item of ['lib/index.js', 'lib/client.js', 'lib/types/index.d.ts', 'lib/types/client.d.ts', 'lib/build-manifest.json', 'cordis.patch.yml', 'icon.svg']) {
   await requireArtifact(item)
 }
 await checkArtifact(projectRoot)
 await verifyDistributionManifest(projectRoot)
 
 const libFiles = await collectFiles('lib')
-const releaseFiles = [...libFiles, 'cordis.patch.yml', 'assets/icon.svg', 'README.md']
+const releaseFiles = [...libFiles, 'cordis.patch.yml', 'icon.svg', 'README.md']
 const fixtureFiles = [...new Set([
   'package.json', 'pnpm-lock.yaml', 'tsconfig.json', ...releaseFiles,
   ...await collectFiles('src', true), ...await collectFiles('scripts', true),
