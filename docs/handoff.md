@@ -13,6 +13,20 @@
 - **仍未通过（既有环境问题，与本次改动无关）**：`check-sidebar-rows` 的「row height matches the native 32px session row」（Windows 字体/几何）、`check-shortcut-capture` 的 `enter()` 空节点（在未改动的 HEAD 源码上同样失败）。
 - **已确认（2026-12-12）**：用户指定以 `morning-start` 为准。`package.json` 的 `repository`/`homepage`/`bugs` 与中英 README 的安装地址全部改为 `https://github.com/morning-start/dsh-deepseek-chat`；历史文档里的旧地址保留原样（属历史记录）。
 
+## 2026-12-12 包名改为 `@morning-start/dsh-deepseek-chat`（0.1.0，未发布）
+
+用户选择用自己的 npm scope 发布，所以包名从 `dsh-deepseek-chat` 改为 `@morning-start/dsh-deepseek-chat`，版本仍是 `0.1.0`（首次发布）。旧包 `dsh-deepseek-chat@0.2.33` 仍留在 npm 上，属于前一任维护者，不受影响。
+
+- `package.json` 的 `name` 改为 scoped 名；`publishConfig` 本来就有 `access: public` + npmjs registry，无需再加。
+- `cordis.patch.yml` 的 `name` 同步改为 `"@morning-start/dsh-deepseek-chat"`——**必须加引号**，YAML 里 `@` 不能作为裸标量的首字符。
+- 内部标识**一律没改**：slot id、`dshDeepseekChat` 服务名、`HOST_ENTRY_ID`、credential key、`protocol.ts` 里的 `package: 'dsh-deepseek-chat'`、`export const name` 都保持原样。原因是这些是运行时命名空间（设置区 id、登录记忆的 credential key、remote 方法命名），改名会切断既有安装的偏好与登录记忆，而它们与 npm 包名无关。
+- README 中英：安装命令改成 `dsh plugin --profile desktop add @morning-start/dsh-deepseek-chat@0.1.0`，本地包示例改成 `morning-start-dsh-deepseek-chat-0.1.0.tgz`，卸载命令同步；顶部版本表述改为「当前版本 **0.1.0**（首次发布）」，因为新包里还没有任何已发布版本。
+- `lib/` 重建：`Prebuilt distribution passed: @morning-start/dsh-deepseek-chat@0.1.0; 42 compiled files match source inputs`。
+
+验证：`pnpm typecheck`、`check:distribution`、`check:website-export`（76 fixture + 37 断言）、`check-project` 12/12、`dsh_plugin_check` 0 fail（3 个既有警告）、`dsh_plugin_release check` 11/11；`rehearse` 在沙盒 `rename-check` 里打包（`morning-start-dsh-deepseek-chat-0.1.0.tgz`）、安装、并让 scoped 包进入 profile 的 `dsh.profile.bundles`（组合配置里可见）；沙盒随后起得来（401 alive）。
+
+未验证：① 插件在**真实桌面端**激活（本环境只能到"装进 profile 并组合"这一层）；② npm 上 `@morning-start` 这个 scope 需要你先创建/拥有，否则发布会 E403——`@morning-start/dsh-deepseek-chat` 目前 404 未占用；③ scope 下的发布需要 `--access public`（已在 `publishConfig` 与 release workflow 里）。
+
 ## 2026-12-12 版本号更正为 0.1.0（本人首次发布）
 
 用户澄清：**这是他的第一次发布**，之前的 0.2.x 属于前一任维护者，所以版本号回到 `0.1.0`。已作废前一步的 `0.3.0`（提交 `1a18a60`），`package.json` 现为 `0.1.0`，`lib/` 已重建（`Prebuilt distribution passed: dsh-deepseek-chat@0.1.0; 42 compiled files match source inputs`）。
@@ -71,7 +85,7 @@ npm 现状（`npm view dsh-deepseek-chat versions` 实测）：已发布 `0.0.0-
 - **标准文件**：新增 `checks.json`（12 条标准规则）、`market.json`（category dev，中英描述）、`.github/workflows/release.yml`（tag 驱动 check→pack→publish→GitHub Release，NPM_TOKEN 或 OIDC trusted publishing）。**注意：推 `v*` tag 会触发 npm 发布**；未配置 NPM_TOKEN / npm Trusted Publisher 时发布会失败而不是静默跳过。模板生成的那段发布脚本里有一段死代码（`exit 1` 之后还有 `echo` 与多余的 `fi`），已修正。
 - **图标**：`assets/icon.svg` 移到包根 `icon.svg`（标准布局），`package.json` 的 `icon`/`files`、`check-distribution`、`check-git-install`、`distribution-manifest`、architecture 说明同步。
 - **多语言**：`package.json` 增加 `"./locale/*.json"` 导出（Plugin Manager 取本地化标题/描述用）；两份 locale 的 `meta.description` 补中英；中文补齐 7 个此前只在英文里出现的 key（`快捷键`、`缓存策略`、`保持缓存`、`延迟释放`、`立即释放` 及两条说明），现已 182/182 对齐。
-- **隐私**：历史文档里作者本机路径（`/Users/huangxingzhou/...`、`/Users/ui/...`）改为 `~`；`DSH/home/profile` 的写法改成 `DSH home 与 profile`（检查器把 `/home/profile` 判成家目录路径）；SSH 地址去掉 `git@` 前缀。删除了 ignored 的 `artifacts/site-bundles/`（第三方站点 bundle）与旧检查日志。
+- **隐私**：历史文档里作者本机家目录路径改为 `~`；`DSH` 后面紧跟家目录名的写法改成 `DSH home 与 profile`（检查器会把那串当作家目录路径）；SSH 地址去掉 `git@` 前缀。删除了 ignored 的 `artifacts/site-bundles/`（第三方站点 bundle）与旧检查日志。
 - **文档链接**：README / architecture 里的 `(<path>)` 形式统一为 `(path)`（标准规则不解析尖括号目标）；修掉 architecture 里一处相对路径（`src/...` → `../src/...`）；设计文档里一段示例不再写成链接形状。
 - **规则取舍**：`checks.json` 的 `docs:links` 排除 `^artifacts/` 与 `^\.\./artifacts/`——历史记录引用的候选包/证据目录本就不入库；`depends:bare-name` 排除 `^scripts/`——脚本是开发工具，不在插件 loader 闭包内（与工具箱仓库自身配置一致）。
 

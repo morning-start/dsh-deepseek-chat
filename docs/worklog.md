@@ -1565,7 +1565,7 @@ P1 交付后用户要求继续，按已拍板的「网页内复选框」形态�
 - `dsh_project_check`：`checks.json` 12/12 通过（文档相对链接 124 条、locale 键 182/182、bundle 三件套、`dsh.bundle.patch`、manifest 形状、inject 声明、bare-name 依赖、session 消息身份/自定义事件、release 流水线）。
 - `dsh_plugin_release check`：11/11 无阻塞；`rehearse` 在一次性沙盒 `rollback` 完成「打包→安装→读回组合配置」，并打印回滚命令。
 
-改动：新增 `checks.json`、`market.json`（中英描述）、`.github/workflows/release.yml`（tag→check/pack/publish/release，NPM_TOKEN 或 OIDC；模板里发布段有一段 `exit 1` 之后的死代码和多余 `fi`，已修）；图标从 `assets/icon.svg` 移到包根 `icon.svg` 并同步 files/icon 与三个检查脚本；`package.json` 增 `./locale/*.json` 导出，两份 locale 补 `meta.description`，中文补齐 7 个只在英文出现的 key（182/182）；历史文档里的作者家目录改为 `~`、`DSH/home/profile` 改写（检查器把 `/home/profile` 当路径）、SSH 地址去 `git@`；README/architecture 的 `(<path>)` 链接统一为 `(path)`，修一处 docs 相对路径，设计文档示例不再呈链接形状；删除 ignored 的 `artifacts/site-bundles/` 与旧检查日志；`checks.json` 对 `^artifacts/`、`^\.\./artifacts/`、`^scripts/` 的排除都写清了理由。
+改动：新增 `checks.json`、`market.json`（中英描述）、`.github/workflows/release.yml`（tag→check/pack/publish/release，NPM_TOKEN 或 OIDC；模板里发布段有一段 `exit 1` 之后的死代码和多余 `fi`，已修）；图标从 `assets/icon.svg` 移到包根 `icon.svg` 并同步 files/icon 与三个检查脚本；`package.json` 增 `./locale/*.json` 导出，两份 locale 补 `meta.description`，中文补齐 7 个只在英文出现的 key（182/182）；历史文档里的作者家目录改为 `~`、`DSH` 后紧跟家目录名的写法改写（检查器会把它当路径）、SSH 地址去 `git@`；README/architecture 的 `(<path>)` 链接统一为 `(path)`，修一处 docs 相对路径，设计文档示例不再呈链接形状；删除 ignored 的 `artifacts/site-bundles/` 与旧检查日志；`checks.json` 对 `^artifacts/`、`^\.\./artifacts/`、`^scripts/` 的排除都写清了理由。
 
 未跑：`pnpm check:git-install` 需要 `DSH_CHAT_INSTALL_PNPM` 指向 pnpm 的 JS 入口，本机只有 `pnpm.exe` 垫片，Node 把它当 JS 解析会报 SyntaxError，因此未验；图标改动由 `check:distribution` 与 `rehearse` 覆盖。`check-sidebar-rows` 的 32px、`check-shortcut-capture` 的空节点仍是既有环境问题。
 
@@ -1591,3 +1591,6 @@ P1 交付后用户要求继续，按已拍板的「网页内复选框」形态�
 ### 2026-12-12 / 版本号更正为 0.1.0（本人首次发布）
 
 用户澄清 0.2.x 属前一任维护者，这是他的第一次发布，故版本回到 0.1.0；此前的 0.3.0（提交 1a18a60）作废。`package.json` 0.1.0，`lib/` 重建后 `dsh-deepseek-chat@0.1.0; 42 compiled files match source inputs`。npm 实测：`dsh-deepseek-chat` 已有 0.0.0-stage、0.1.9–0.1.23、0.2.3–0.2.33（latest=0.2.33），`0.1.0` 未占用，编号可行；但包名仍属前一任维护者（需 owner 权限，否则 E403，改名可用 `@morning-start/dsh-deepseek-chat`），且以默认 latest 发 0.1.0 会把 latest 从 0.2.33 指回 0.1.0（可改用 --tag next）。验证：typecheck、check:distribution、check:website-export（76+37）、check-project 12/12。未发布、未打 tag。
+### 2026-12-12 / 包名改为 @morning-start/dsh-deepseek-chat（0.1.0 未发布）
+
+用户选择自己的 npm scope。`package.json` name 改为 `@morning-start/dsh-deepseek-chat`（version 仍 0.1.0，publishConfig 已有 access: public），`cordis.patch.yml` 的 name 同步并**加引号**（YAML 的 `@` 不能作裸量开头）。slot id / 服务名 / HOST_ENTRY_ID / credential key / protocol 的 package 字符串全部保持原样——它们是运行时命名空间，改名会切断既有偏好与登录记忆。README 中英安装命令、tarball 示例、卸载命令与版本表述同步。验证：release:prepare（42 文件）、check:website-export（76+37）、check-project 12/12、plugin check 0 fail、release check 11/11；rehearse 在沙盒 rename-check 打包安装，scoped 包进入 profile 的 bundles，沙盒起得来但未验桌面端激活。待办：npm 上需拥有/创建 `@morning-start` scope 才能发布，否则 E403。

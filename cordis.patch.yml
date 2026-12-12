@@ -2,4 +2,4 @@
 # The package manifest separately exposes the browser half as `dsh.client`.
 - insert:
     - id: deepseek-chat
-      name: dsh-deepseek-chat
+      name: "@morning-start/dsh-deepseek-chat"

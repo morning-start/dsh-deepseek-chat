@@ -1,5 +1,5 @@
 {
-  "name": "dsh-deepseek-chat",
+  "name": "@morning-start/dsh-deepseek-chat",
   "version": "0.1.0",
   "description": "CHAT / HARNESS mode switcher for DeepSeek Harness",
   "repository": {

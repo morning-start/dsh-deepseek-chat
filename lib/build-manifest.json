@@ -1,13 +1,13 @@
 {
   "format": 1,
-  "name": "dsh-deepseek-chat",
+  "name": "@morning-start/dsh-deepseek-chat",
   "version": "0.1.0",
   "inputs": {
-    "cordis.patch.yml": "d68da47a95a1800cbc29de786bf910d7327564715c13935760e485ee7408bb51",
+    "cordis.patch.yml": "b37a5272e892547521a26cc6e930b384ff31cb5e449d4328ca4efd4a99f7ca30",
     "icon.svg": "8ea4f1d75f655c24e7f42fd5ed76763872d2c2c9d0661e14d64bcbc4dc5f84c8",
     "locale/en.json": "981755a6b094b0100fa8bade64884ae3325984567f74a814716a590422ab8dfe",
     "locale/zh-CN.json": "4030d7928c89ab9b4f7c8dc74b84134ca45f13b12fb025d3c8b7a2908a601f15",
-    "package.json": "73106811a57e701a3162700f6b79b2666d155f8c6466e38a610daec2ba964567",
+    "package.json": "a3ee7589fc2927c79fd7c5024f4bbf03890c293fdebf547a260ae800bad39b01",
     "pnpm-lock.yaml": "b47388509b9a3dde4e96b0b08dca43973024282e1fae4340ff7728cab002a410",
     "scripts/build.mjs": "a3fcbb7d8dad12706be8e8eb0bd2ce15023d3e087aab3d775bf90fc85e163f74",
     "scripts/check-artifact.mjs": "6fec38fb74e41dfeacef7147280c69854087d0665747d7d65137cc98f9dc673b",
@@ -58,7 +58,7 @@
     "tsconfig.json": "1ad0b3b39537564a180dc7f4084ceb3098b567f509320c77d71bc37aaf4f1879"
   },
   "artifacts": {
-    "lib/client.js": "cba73005dd07df082aaf2e51555079bb05636631560976d25b4a60920ca9dd88",
+    "lib/client.js": "698fb5ccd64b9f3af88cc3da9d9421a380938593271692143a62bad1ca2f1aab",
     "lib/index.js": "7c51649be2599359c3cf8f65962f2a556baa099bb9635852f87b8f2ffd8a4329",
     "lib/types/authorization.d.ts": "130649eed3635e75c3f50c13de93c52440a27f1b88136ab2297552570c013d49",
     "lib/types/client.d.ts": "a79702d5d86c75e81f1e954b3e9f4a562a6b3082d68d798d6a1b37bd41b908a7",
