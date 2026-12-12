@@ -56,7 +56,7 @@ export interface DshChatViewState {
     readonly websiteNoticeDetail?: string | null;
 }
 /** Fixed codes only: guest or site text never reaches this state. */
-export type WebsiteNotice = 'link-unavailable' | 'download-failed' | 'download-too-large' | 'download-saved' | 'download-requested' | 'export-failed' | 'export-too-large' | 'export-busy' | 'export-unsupported' | 'export-saved' | 'export-requested' | 'export-empty-selection' | 'export-timeout' | 'export-rejected' | 'export-save-failed' | 'export-not-ready' | 'export-no-conversation';
+export type WebsiteNotice = 'link-unavailable' | 'download-failed' | 'download-too-large' | 'download-saved' | 'download-requested' | 'export-failed' | 'export-too-large' | 'export-busy' | 'export-unsupported' | 'export-saved' | 'export-requested' | 'export-empty-selection' | 'export-timeout' | 'export-rejected' | 'export-save-failed' | 'export-not-ready' | 'export-no-conversation' | 'export-workspace-saved' | 'export-workspace-failed' | 'export-workspace-unsupported';
 export interface DshChatUIBridge {
     getSnapshot(): DshChatViewState;
     subscribe(listener: () => void): () => void;
@@ -99,6 +99,13 @@ export interface DshChatUIBridge {
     saveWebsiteFile(file: WebsiteFile): void;
     /** Save one explicitly exported conversation; the text never enters a snapshot. */
     saveWebsiteExport(file: WebsiteExportFile): void;
+    /** Workspace landing targets for «export to workspace» (titles only). */
+    listExportTargets?(): Promise<readonly {
+        readonly id: string;
+        readonly title: string;
+    }[]>;
+    /** Write one export into a workspace under the plugin's own folder. */
+    saveWebsiteExportToWorkspace?(file: WebsiteExportFile, workspaceId: string): Promise<void>;
     /** Non-fatal status feedback for links and exports; never a page-load error. */
     reportWebsiteNotice(generation: number, notice: WebsiteNotice | null, detail?: string | null): void;
 }

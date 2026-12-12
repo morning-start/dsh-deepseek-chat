@@ -140,6 +140,7 @@ The delay accepts 5–3600 seconds.
 
 - The export button in the *Conversations* header, or a row's **⋯ → Export this conversation**, saves the conversation as **Markdown** or **JSON**.
 - To pick turns, choose **Export selected turns…**: every user turn on the page gets a checkbox and a floating bar shows *N selected*, with select-visible, clear, and direct Markdown/JSON export. `Esc` or *Cancel* leaves the picker.
+- The export menu also offers **Export to workspace**: the file is written straight into `.dsh-chat/exports/` inside one of your registered workspaces, named after the conversation and the time, with its own `.gitignore` so it never lands in version control. With several workspaces, the menu lists them by title.
 - Picks are stored per turn, so scrolling away and back keeps them; *Select visible* only covers the turns currently rendered — scroll to the ones you need and tick them.
 - Content is grouped by turns (your question plus the answer): Markdown keeps headings, lists, tables, quotes, code fences with language and source, and math; JSON is a versioned document (`dsh-chat-export/v1`) with the title, link, export time and per-turn text — no raw HTML and no image URLs.
 - Images and attachments become placeholders and are not downloaded; reasoning traces are not exported yet.

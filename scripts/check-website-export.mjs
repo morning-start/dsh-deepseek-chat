@@ -27,6 +27,9 @@ const ui = await read('ui.tsx')
 const client = await read('client.ts')
 const surface = await read('web-surface.tsx')
 const exporter = await read('website-export.ts')
+const server = await read('server.ts')
+const protocol = await read('protocol.ts')
+const exporterPaths = await read('workspace-export.ts')
 const source = []
 const assert = (name, ok) => source.push({ name, passed: Boolean(ok) })
 const state = /export interface DshChatViewState \{([\s\S]*?)\n\}/.exec(ui)?.[1] ?? ''
@@ -58,6 +61,21 @@ assert('failure fingerprints carry counts only',
 assert('role ambiguity fails closed', exporter.includes("failed('structure')") && exporter.includes("failed('too-large')"))
 assert('the export module never touches storage, cookies or the network',
   !/document\.cookie|localStorage|sessionStorage|indexedDB|\bfetch\(/.test(exporter))
+assert('workspace export is a Host remote, not a renderer write',
+  server.includes('async exportChatToWorkspace(') && server.includes('async exportTargets(')
+  && protocol.includes("method: 'exportChatToWorkspace'") && protocol.includes("method: 'exportTargets'"))
+assert('the workspace path is derived from the registry and re-validated',
+  /workspaceExportPath\(workspace\.path, parsed\.data\.name\)/.test(server)
+  && exporterPaths.includes('export function workspaceExportPath'))
+assert('absolute workspace paths never reach the renderer',
+  !/path: z\.string/.test(protocol) && /workspaces: z\.array\(z\.strictObject\(\{\n\s*id: z\.string/.test(protocol))
+assert('logs stay out of the workspace repository',
+  server.includes('workspaceExportIgnoreFile') && exporterPaths.includes("'.dsh-chat'"))
+assert('the client asks the Host for targets and reports the landing',
+  /exportTargets\(metadata, signal\)/.test(client) && /exportChatToWorkspace\(metadata/.test(client)
+  && client.includes("'export-workspace-saved'"))
+assert('the export menu offers a workspace target per registered workspace',
+  ui.includes("`ws:${workspace.id}:markdown`") && ui.includes('listExportTargets'))
 
 const passed = Boolean(result && result.passed && result.actualCases === result.expectedCases
   && source.every(item => item.passed))

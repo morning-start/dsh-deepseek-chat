@@ -13,6 +13,16 @@
 - **仍未通过（既有环境问题，与本次改动无关）**：`check-sidebar-rows` 的「row height matches the native 32px session row」（Windows 字体/几何）、`check-shortcut-capture` 的 `enter()` 空节点（在未改动的 HEAD 源码上同样失败）。
 - **待用户确认**：`package.json` 的 `repository` 指向 `xingxingbk-git/dsh-deepseek-chat`，而远端 `origin` 是 `morning-start/dsh-deepseek-chat`。两者不一致，需确认哪个是权威地址后再改（会影响 npm 包元数据）。
 
+## 2026-12-12 未发布改动：导出到工作区
+
+用户追加需求：「导出后希望在对应的工作区里直接用」。实现（未提交，等指令）：
+
+- **Host 侧落盘**：新增 `src/workspace-export.ts`（纯路径策略）+ `server.ts` 两个 Remote：`exportTargets`（只回 `{id,title}`）与 `exportChatToWorkspace`。目录来自官方 `workspaceRegistry.list()` 的 `path`，写到 `<工作区>/.dsh-chat/exports/`；名字在 Host 二次校验（basename、`.md|.json`、≤100 字符、不以点开头），同名自动 `-2…-20`，并写 `.dsh-chat/.gitignore`（`*`）避免进版本库。`workspaceRegistry` 为可选注入，缺失返回 `unsupported`。
+- **Renderer 不碰路径**：协议结果 schema 只有 `ok/error`，绝对路径不返回渲染进程；`ui.tsx` 导出菜单按工作区列出「导出到工作区 · <标题>（Markdown/JSON）」，无工作区则不显示。
+- **协议**：`protocol.ts` 新增两个严格描述符与 `TypertRemoteMap` 条目；`website-navigation.ts` 的 `export` 命令加可选 `workspace`。
+- 验证：`pnpm typecheck`、`pnpm release:prepare` + `check:distribution`（**42 编译文件**）、`check:website-export`（64 fixture + **26 源码断言**）、新增 `tests/workspace-export.test.ts` **4 组**（合法落点/路径逃逸/根路径/字节上限）通过；`dsh web` 沙盒重启后插件正常加载（控制台里的 `conversation.input: sessions service unavailable` 等来自 DSH 自身 composer 槽，与本插件无关）。
+- 未实机验收：桌面端真实落盘（需要用户在 CHAT 里点一次「导出到工作区」），以及多工作区时的菜单选择。
+
 ## 2026-12-12 未发布改动：CHAT 导出对话（P1 + P2 已实现，未实机验收，未发布）
 
 用户要求 CHAT 增加导出：单会话直接导出、会话内按轮次批量导出，格式 Markdown / JSON。**P1（整段导出）与 P2（网页内按轮次导出）均已实现并过门禁**；剩实机验收。未增版本号、未装 desktop、未提交/发布。

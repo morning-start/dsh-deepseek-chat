@@ -76,7 +76,7 @@ export interface DshChatViewState {
 export type WebsiteNotice = 'link-unavailable' | 'download-failed' | 'download-too-large' | 'download-saved' | 'download-requested'
   | 'export-failed' | 'export-too-large' | 'export-busy' | 'export-unsupported' | 'export-saved' | 'export-requested'
   | 'export-empty-selection' | 'export-timeout' | 'export-rejected' | 'export-save-failed' | 'export-not-ready'
-  | 'export-no-conversation'
+  | 'export-no-conversation' | 'export-workspace-saved' | 'export-workspace-failed' | 'export-workspace-unsupported'
 
 export interface DshChatUIBridge {
   getSnapshot(): DshChatViewState
@@ -113,6 +113,10 @@ export interface DshChatUIBridge {
   saveWebsiteFile(file: WebsiteFile): void
   /** Save one explicitly exported conversation; the text never enters a snapshot. */
   saveWebsiteExport(file: WebsiteExportFile): void
+  /** Workspace landing targets for «export to workspace» (titles only). */
+  listExportTargets?(): Promise<readonly { readonly id: string; readonly title: string }[]>
+  /** Write one export into a workspace under the plugin's own folder. */
+  saveWebsiteExportToWorkspace?(file: WebsiteExportFile, workspaceId: string): Promise<void>
   /** Non-fatal status feedback for links and exports; never a page-load error. */
   reportWebsiteNotice(generation: number, notice: WebsiteNotice | null, detail?: string | null): void
 }
@@ -460,6 +464,46 @@ export function DshChatChatNavigation({ bridge, wide, expandSidebar }: PropsRunt
   const exportDisabled = !state.modeEnabled || !state.desktopAvailable || exportTarget === null
     || state.webLoading || ['signing-in','signing-out'].includes(state.websiteAuthenticationStatus)
   useEffect(() => { if (exportDisabled) setExportOpen(false) }, [exportDisabled])
+  // Workspace targets come from the Host (titles only); without them the menu
+  // simply keeps the save-dialog entries.
+  const [exportTargets, setExportTargets] = useState<readonly { readonly id: string; readonly title: string }[]>([])
+  useEffect(() => {
+    const load = bridge.listExportTargets
+    if (!load) return
+    let live = true
+    void load().then(list => { if (live) setExportTargets(list) }).catch(() => {})
+    return () => { live = false }
+  }, [bridge])
+  const workspaceExportItems = exportTargets.flatMap(workspace => {
+    const title = workspace.title || t('未命名工作区')
+    const suffix = exportTargets.length > 1 ? t('导出到工作区 · {title}') .replace('{title}', title) : t('导出到工作区')
+    return [
+      { id: `ws:${workspace.id}:markdown`, label: `${suffix}（Markdown）` },
+      { id: `ws:${workspace.id}:json`, label: `${suffix}（JSON）` },
+    ]
+  })
+  const exportItems = [
+    { id: 'markdown', label: t('导出为 Markdown') },
+    { id: 'json', label: t('导出为 JSON') },
+    { id: 'select', label: t('按轮次导出…') },
+    ...(workspaceExportItems.length > 0
+      ? [{ type: 'separator' as const, id: 'export-workspace-separator' }, ...workspaceExportItems]
+      : []),
+  ]
+  const onExportSelect = (choice: string) => {
+    setExportOpen(false)
+    if (exportDisabled) return
+    if (choice === 'select') { bridge.commandWebsite({ type: 'export-select', href: exportTarget ?? undefined }); return }
+    if (choice.startsWith('ws:')) {
+      const split = choice.lastIndexOf(':')
+      const workspaceId = choice.slice(3, split)
+      if (!workspaceId) return
+      bridge.commandWebsite({ type: 'export', format: choice.slice(split + 1) === 'json' ? 'json' : 'markdown',
+        href: exportTarget ?? undefined, workspace: workspaceId })
+      return
+    }
+    bridge.commandWebsite({ type: 'export', format: choice === 'json' ? 'json' : 'markdown', href: exportTarget ?? undefined })
+  }
   const refreshDisabled = !state.modeEnabled || !state.desktopAvailable || refreshing || state.webLoading
     || navigation.authenticated!==true || ['signing-in','signing-out'].includes(state.websiteAuthenticationStatus) || navigation.settings?.pending
   const groups = new Map<string, typeof navigation.conversations[number][]>()
@@ -481,7 +525,7 @@ export function DshChatChatNavigation({ bridge, wide, expandSidebar }: PropsRunt
             {searching && <button type="button" className="dsh-chat-search-clear" aria-label={t("关闭官网对话搜索")} onClick={event=>{event.stopPropagation();closeSearch()}}><IconCloseFillRegular/></button>}
           </div>
         </div>
-        <div className="dsh-chat-search-actions"><Menu open={exportOpen && !exportDisabled} portal align="end" closeOnPointerLeave onClose={()=>setExportOpen(false)} anchor={<button type="button" className="dsh-chat-icon-button" aria-label={t("导出当前对话")} title={t("导出当前对话")} aria-haspopup="menu" aria-expanded={exportOpen} disabled={exportDisabled} onClick={()=>setExportOpen(value=>!value)}><IconDownloadOutlineRegular size={14}/></button>} items={[{id:'markdown',label:t('导出为 Markdown')},{id:'json',label:t('导出为 JSON')},{id:'select',label:t('按轮次导出…')}]} onSelect={choice=>{setExportOpen(false);if(exportDisabled)return;if(choice==='select'){bridge.commandWebsite({type:'export-select',href:exportTarget ?? undefined});return}bridge.commandWebsite({type:'export',format:choice==='json' ? 'json' : 'markdown',href:exportTarget ?? undefined})}}/><Tooltip label={t("在浏览器中打开")} delayMs={500}><button type="button" className="dsh-chat-icon-button" aria-label={t("在浏览器中打开")} disabled={!state.modeEnabled || !state.desktopAvailable} onClick={()=>openWebsiteExternally(navigation.selectedHref ?? 'https://chat.deepseek.com/')}><IconRightUpOutlineRegular size={14}/></button></Tooltip><Tooltip label={t(refreshing ? '正在刷新官网对话列表…' : '刷新官网对话列表')} delayMs={500}><button type="button" className="dsh-chat-icon-button" aria-label={t("刷新官网对话列表")} aria-busy={refreshing} disabled={refreshDisabled} onClick={()=>bridge.refreshWebsiteNavigation()}><IconRefreshOutlineRegular size={14} className={refreshing ? 'dsh-chat-refreshing' : undefined}/></button></Tooltip></div>
+        <div className="dsh-chat-search-actions"><Menu open={exportOpen && !exportDisabled} portal align="end" closeOnPointerLeave onClose={()=>setExportOpen(false)} anchor={<button type="button" className="dsh-chat-icon-button" aria-label={t("导出当前对话")} title={t("导出当前对话")} aria-haspopup="menu" aria-expanded={exportOpen} disabled={exportDisabled} onClick={()=>setExportOpen(value=>!value)}><IconDownloadOutlineRegular size={14}/></button>} items={exportItems} onSelect={onExportSelect}/><Tooltip label={t("在浏览器中打开")} delayMs={500}><button type="button" className="dsh-chat-icon-button" aria-label={t("在浏览器中打开")} disabled={!state.modeEnabled || !state.desktopAvailable} onClick={()=>openWebsiteExternally(navigation.selectedHref ?? 'https://chat.deepseek.com/')}><IconRightUpOutlineRegular size={14}/></button></Tooltip><Tooltip label={t(refreshing ? '正在刷新官网对话列表…' : '刷新官网对话列表')} delayMs={500}><button type="button" className="dsh-chat-icon-button" aria-label={t("刷新官网对话列表")} aria-busy={refreshing} disabled={refreshDisabled} onClick={()=>bridge.refreshWebsiteNavigation()}><IconRefreshOutlineRegular size={14} className={refreshing ? 'dsh-chat-refreshing' : undefined}/></button></Tooltip></div>
       </header>
       <div className="dsh-chat-navigation-list-area">
       <div className="dsh-chat-navigation-list">

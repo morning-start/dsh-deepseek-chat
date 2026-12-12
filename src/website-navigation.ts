@@ -39,7 +39,7 @@ export type WebsiteCommand = { readonly type: 'snapshot'; readonly showOriginal:
   | { readonly type: 'settings-retry' }
   | { readonly type: 'logout' }
   /** Handled by the guest owner; reads and returns text only for one explicit export. */
-  | { readonly type: 'export'; readonly format: import('./website-export.js').WebsiteExportFormat; readonly href?: string }
+  | { readonly type: 'export'; readonly format: import('./website-export.js').WebsiteExportFormat; readonly href?: string; readonly workspace?: string }
   /** Opens the on-page turn picker; the picker reports its own export request. */
   | { readonly type: 'export-select'; readonly href?: string }
   /** Handled by the guest owner; never a DOM-only snapshot. */

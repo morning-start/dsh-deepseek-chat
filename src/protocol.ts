@@ -44,6 +44,28 @@ export const websiteSessionSchema = z.strictObject({
   deviceId: z.string().uuid(),
 }) satisfies z.ZodType<WebsiteSession>
 
+/** Workspace targets carry titles only; absolute paths never reach the renderer. */
+export const exportTargetsSchema = z.strictObject({
+  workspaces: z.array(z.strictObject({
+    id: z.string().min(1).max(200),
+    title: z.string().max(300),
+  })).max(100),
+}) satisfies z.ZodType<ExportTargets>
+export const exportWorkspaceRequestSchema = z.strictObject({
+  workspaceId: z.string().min(1).max(200),
+  /** Save-ready base name produced by the Client; re-validated on the Host. */
+  name: z.string().min(1).max(200),
+  text: z.string().min(1),
+}) satisfies z.ZodType<ExportWorkspaceRequest>
+export const exportWorkspaceResultSchema = z.strictObject({
+  ok: z.boolean(),
+  error: z.enum(['unsupported', 'ambiguous', 'invalid', 'write-failed']).nullable(),
+}) satisfies z.ZodType<ExportWorkspaceResult>
+
+export interface ExportTargets { readonly workspaces: readonly { readonly id: string; readonly title: string }[] }
+export interface ExportWorkspaceRequest { readonly workspaceId: string; readonly name: string; readonly text: string }
+export interface ExportWorkspaceResult { readonly ok: boolean; readonly error: 'unsupported' | 'ambiguous' | 'invalid' | 'write-failed' | null }
+
 const strict = (name: string, schema: z.ZodType) => ({
   mode: 'strict' as const, typeSymbol: `dsh-deepseek-chat#${name}`, create: () => schema,
 })
@@ -79,6 +101,22 @@ export const DSH_CHAT_DESCRIPTORS: readonly InvocationDescriptor[] = [
   descriptor('authorization'), descriptor('watchAuthorization', true),
   websiteDescriptor('loadWebsiteSession'), websiteDescriptor('saveWebsiteSession', true),
   websiteDescriptor('clearWebsiteSession'),
+  {
+    id: 'dsh-deepseek-chat#dshDeepseekChat/exportTargets', service: 'dshDeepseekChat', namespace: 'dshDeepseekChat',
+    method: 'exportTargets', invocation: { kind: 'direct' }, parameters: [metadataParameter],
+    cancellation: { parameter: 'signal' },
+    result: strict('DshChatExportTargets', exportTargetsSchema),
+  },
+  {
+    id: 'dsh-deepseek-chat#dshDeepseekChat/exportChatToWorkspace', service: 'dshDeepseekChat', namespace: 'dshDeepseekChat',
+    method: 'exportChatToWorkspace', invocation: { kind: 'direct' },
+    parameters: [metadataParameter, {
+      name: 'request', wire: 'request', source: 'json' as const,
+      codec: strict('DshChatExportWorkspaceRequest', exportWorkspaceRequestSchema),
+    }],
+    cancellation: { parameter: 'signal' },
+    result: strict('DshChatExportWorkspaceResult', exportWorkspaceResultSchema),
+  },
 ]
 export const DSH_CHAT_REMOTE_CONTRIBUTION: TypertRemoteContribution = {
   package: 'dsh-deepseek-chat', descriptors: DSH_CHAT_DESCRIPTORS,
@@ -96,6 +134,8 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     'dshDeepseekChat/loadWebsiteSession': (metadata: DshChatClientMetadata, epoch: string, signal?: AbortSignal) => Promise<RemoteResult<WebsiteSession | null>>
     'dshDeepseekChat/saveWebsiteSession': (metadata: DshChatClientMetadata, epoch: string, session: WebsiteSession, signal?: AbortSignal) => Promise<RemoteResult<boolean>>
     'dshDeepseekChat/clearWebsiteSession': (metadata: DshChatClientMetadata, epoch: string, signal?: AbortSignal) => Promise<RemoteResult<boolean>>
+    'dshDeepseekChat/exportTargets': (metadata: DshChatClientMetadata, signal?: AbortSignal) => Promise<RemoteResult<ExportTargets>>
+    'dshDeepseekChat/exportChatToWorkspace': (metadata: DshChatClientMetadata, request: ExportWorkspaceRequest, signal?: AbortSignal) => Promise<RemoteResult<ExportWorkspaceResult>>
   }
   interface TypertRemoteNamespaceMap {
     dshDeepseekChat: import('@deepseek-ai/dsh-typert-protocol').TypertRemoteNamespace<'dshDeepseekChat'>

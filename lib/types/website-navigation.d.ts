@@ -53,6 +53,7 @@ export type WebsiteCommand = {
     readonly type: 'export';
     readonly format: import('./website-export.js').WebsiteExportFormat;
     readonly href?: string;
+    readonly workspace?: string;
 }
 /** Opens the on-page turn picker; the picker reports its own export request. */
  | {

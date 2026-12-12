@@ -312,6 +312,35 @@ export function apply(ctx: Context): void {
       })])
     } finally {clearTimeout(timer);lifetime.signal.removeEventListener('abort',cancel);request.abort()}
   }
+  /** Workspace landing targets; titles only, paths never leave the Host. */
+  async function listExportTargets(): Promise<readonly { readonly id: string; readonly title: string }[]> {
+    if (disposed) return []
+    try {
+      const result = await websiteRequest(async signal => {
+        await connectRemote()
+        if (!remoteContext || signal.aborted) throw new Error('Website service unavailable')
+        return remoteContext.remote.dshDeepseekChat.exportTargets(metadata, signal)
+      })
+      return result.ok ? result.value.workspaces : []
+    } catch { return [] }
+  }
+  /** Write one export into a workspace under the plugin's own folder. */
+  async function saveExportToWorkspace(file: WebsiteExportFile, workspaceId: string): Promise<void> {
+    const checked = parseWebsiteExportFile(file)
+    if (!checked || disposed || !workspaceId) { showWebsiteNotice('export-workspace-failed'); return }
+    try {
+      const result = await websiteRequest(async signal => {
+        await connectRemote()
+        if (!remoteContext || signal.aborted) throw new Error('Website service unavailable')
+        return remoteContext.remote.dshDeepseekChat.exportChatToWorkspace(metadata,
+          { workspaceId, name: checked.name, text: checked.text }, signal)
+      })
+      if (disposed) return
+      if (!result.ok) { showWebsiteNotice('export-workspace-failed'); return }
+      showWebsiteNotice(result.value.ok ? 'export-workspace-saved'
+        : result.value.error === 'unsupported' ? 'export-workspace-unsupported' : 'export-workspace-failed')
+    } catch { if (!disposed) showWebsiteNotice('export-workspace-failed') }
+  }
   function clearWebsiteSession(generation: number): Promise<boolean> {
     if (pendingSessionClear) return pendingSessionClear
     const fence=sessionFence(generation)
@@ -662,6 +691,8 @@ export function apply(ctx: Context): void {
       }).catch(() => { if (!disposed) showWebsiteNotice('export-save-failed') })
         .finally(() => { websiteExportSaving = false })
     },
+    listExportTargets,
+    saveWebsiteExportToWorkspace: saveExportToWorkspace,
   }
   function failWebsiteLogout(message: string): void {
     clearTimeout(logoutTimer);logoutTimer=undefined

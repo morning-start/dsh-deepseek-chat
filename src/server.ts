@@ -1,6 +1,7 @@
 import { Context } from '@deepseek-ai/cordis'
 import { createHash } from 'node:crypto'
-import { isAbsolute, resolve } from 'node:path'
+import { mkdir, writeFile } from 'node:fs/promises'
+import { dirname, extname, isAbsolute, join, resolve } from 'node:path'
 import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import type {} from '@deepseek-ai/dsh-deepseek-account'
 import type {} from '@deepseek-ai/dsh-credentials'
@@ -9,9 +10,19 @@ import {
   AuthorizationAuthority, PROFILE_CONTEXT_UNAVAILABLE, WEBSITE_PROFILE_PREFIX, type AccountReader,
 } from './authorization.js'
 import {
-  DSH_CHAT_HOST_CONTRIBUTION, authorizationEpochSchema, clientMetadataSchema, websiteSessionSchema,
+  DSH_CHAT_HOST_CONTRIBUTION, authorizationEpochSchema, clientMetadataSchema, exportWorkspaceRequestSchema,
+  websiteSessionSchema,
 } from './protocol.js'
-import type { AuthorizationState, DshChatClientMetadata, WebsiteSession } from './protocol.js'
+import type {
+  AuthorizationState, DshChatClientMetadata, ExportTargets, ExportWorkspaceRequest, ExportWorkspaceResult, WebsiteSession,
+} from './protocol.js'
+import {
+  validWorkspaceExportText, workspaceExportIgnoreFile, workspaceExportPath,
+} from './workspace-export.js'
+
+/** The one workspace-registry shape this plugin needs; nothing else is touched. */
+interface WorkspaceEntry { readonly id: string; readonly path: string; readonly title: string }
+interface WorkspaceRegistryLike { list(): readonly WorkspaceEntry[] }
 import { WebsiteSessionStore, type WebsiteSessionFence } from './website-session-store.js'
 
 /** Independent CHAT website session service scoped to the current DSH profile. */
@@ -20,8 +31,11 @@ export class DshChatController extends TypertRemoteService {
   readonly authority: AuthorizationAuthority
   private readonly websiteSessions: WebsiteSessionStore
   private legacyAccount: AccountReader | undefined
+  /** Kept only to read the optional workspace registry lazily. */
+  private readonly host: Context
   constructor(ctx: Context) {
     super(ctx, 'dshDeepseekChat')
+    this.host = ctx
     // Public launcher-owned metadata, never a Client-selected path or an account login.
     const profile: unknown = ctx.get('profileContext')
     const dir = profile !== null && typeof profile === 'object' && 'dir' in profile
@@ -125,6 +139,74 @@ export class DshChatController extends TypertRemoteService {
       const fence = await this.websiteFence(metadata, epoch, signal)
       return fence ? await this.websiteSessions.clear(fence, signal) : false
     } catch { throw new RemoteError('gateway/internal', '无法清除 CHAT 登录，请重试。', {}) }
+  }
+
+  /** Optional public service; absent on hosts that do not expose workspaces. */
+  private workspaceRegistry(): WorkspaceRegistryLike | undefined {
+    const registry = this.host.get('workspaceRegistry')
+    return registry !== null && typeof registry === 'object' && 'list' in registry
+      && typeof (registry as WorkspaceRegistryLike).list === 'function'
+      ? registry as WorkspaceRegistryLike : undefined
+  }
+
+  /**
+   * Landing targets for «export to workspace». Only ids and titles cross to the
+   * renderer; absolute workspace paths stay on the Host.
+   */
+  @Remote
+  async exportTargets(metadata: DshChatClientMetadata, signal: AbortSignal): Promise<ExportTargets> {
+    clientMetadataSchema.parse(metadata)
+    signal.throwIfAborted()
+    const registry = this.workspaceRegistry()
+    if (!registry) return { workspaces: [] }
+    try {
+      return {
+        workspaces: registry.list().slice(0, 100).map(entry => ({
+          id: String(entry.id).slice(0, 200),
+          title: String(entry.title ?? '').slice(0, 300),
+        })),
+      }
+    } catch { return { workspaces: [] } }
+  }
+
+  /**
+   * Write one exported conversation into the chosen workspace, under the plugin's
+   * own folder. The path is derived from the registry (never from the renderer)
+   * and the file name is re-validated here before anything is written.
+   */
+  @Remote
+  async exportChatToWorkspace(metadata: DshChatClientMetadata, request: ExportWorkspaceRequest,
+    signal: AbortSignal): Promise<ExportWorkspaceResult> {
+    try { clientMetadataSchema.parse(metadata) } catch { return { ok: false, error: 'invalid' } }
+    const parsed = exportWorkspaceRequestSchema.safeParse(request)
+    signal.throwIfAborted()
+    if (!parsed.success || !validWorkspaceExportText(parsed.data.text)) return { ok: false, error: 'invalid' }
+    const registry = this.workspaceRegistry()
+    if (!registry) return { ok: false, error: 'unsupported' }
+    let workspace: WorkspaceEntry | undefined
+    try { workspace = registry.list().find(entry => String(entry.id) === parsed.data.workspaceId) } catch { workspace = undefined }
+    if (!workspace) return { ok: false, error: 'invalid' }
+    const target = workspaceExportPath(workspace.path, parsed.data.name)
+    if (target === null) return { ok: false, error: 'invalid' }
+    try {
+      await mkdir(dirname(target), { recursive: true })
+      // Keep the owned folder out of any repository the workspace belongs to.
+      await writeFile(workspaceExportIgnoreFile(workspace.path), '*\n', { encoding: 'utf8', flag: 'wx' })
+        .catch(() => undefined)
+      const extension = extname(target)
+      const stem = target.slice(0, target.length - extension.length)
+      for (let attempt = 1; attempt <= 20; attempt++) {
+        const candidate = attempt === 1 ? target : `${stem}-${attempt}${extension}`
+        try {
+          await writeFile(candidate, parsed.data.text, { encoding: 'utf8', flag: 'wx' })
+          signal.throwIfAborted()
+          return { ok: true, error: null }
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException)?.code !== 'EEXIST') return { ok: false, error: 'write-failed' }
+        }
+      }
+      return { ok: false, error: 'write-failed' }
+    } catch { return { ok: false, error: 'write-failed' } }
   }
 }
 

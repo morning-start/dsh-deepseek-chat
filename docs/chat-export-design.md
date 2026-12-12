@@ -278,6 +278,21 @@ CHAT 模式目前只有聊天视图与导航投影，没有导出能力。目标
 
 选择模式的产品取舍：**全选可见**而不是「全选整段」，因为虚拟列表外的轮次不在 DOM 里；这是刻意的，避免为了勾选而强制滚动整段会话。
 
+## 11.3 导出到工作区（P3 增量）
+
+用户追加：导出后希望能直接在“对应的工作区”里用（`@` 引用或当上下文）。实现要点：
+
+| 位置 | 内容 |
+| --- | --- |
+| [src/workspace-export.ts](../src/workspace-export.ts) | 纯路径策略：`workspaceExportPath`（绝对路径、非盘符根/UNC 根、名字不含分隔符且为 `.md|.json`、结果必须落在业务目录内）、`validWorkspaceExportText`（≤8 MB、无 NUL）、`.gitignore`/目录位置 |
+| [src/server.ts](../src/server.ts) | `exportTargets`（仅返回 `{id,title}`）与 `exportChatToWorkspace`（用 `workspaceRegistry.list()` 解析 `path`，`mkdir -p` 后以 `wx` 写入，同名加序号，写 `.dsh-chat/.gitignore`）；`workspaceRegistry` 为可选注入，缺失即 `unsupported` |
+| [src/protocol.ts](../src/protocol.ts) | 两个严格描述符；结果 schema 只含 `ok/error`，**不回传绝对路径** |
+| [src/client.ts](../src/client.ts) | `listExportTargets` / `saveWebsiteExportToWorkspace`（复用 `websiteRequest` 的 12s 与取消），结果映射为固定提示码 |
+| [src/ui.tsx](../src/ui.tsx) | 导出菜单追加「导出到工作区 · <工作区标题>（Markdown/JSON）」，无工作区时不出现在菜单里 |
+| [tests/workspace-export.test.ts](../tests/workspace-export.test.ts) | 4 组：合法落点、路径逃逸拒绝、根路径拒绝、正文字节上限 |
+
+边界：Renderer 不写盘、不接收绝对路径；Host 只按注册表解析目录，不接受渲染进程传来的路径；多工作区时由菜单选择，单一工作区时直接出现一条。
+
 ## 12. 待定
 
 - 思考过程是否导出（当前默认不含）；

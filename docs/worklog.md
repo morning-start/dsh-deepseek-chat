@@ -1539,3 +1539,12 @@ P1 交付后用户要求继续，按已拍板的「网页内复选框」形态�
 验证：`check:website-export` 扩到 **52 项 fixture + 17 项源码断言**全过（新增覆盖层安装/只给用户轮次/计数与禁用态/勾选与取消/全选可见/只导出勾选/滚动后仍有效/空勾选失败关闭/dispose 清理/英文标签/Esc/标记与结果的严格解析，以及选择脚本与单次在途的源码断言）；`tests/website-export.test.ts` 扩到 **11 组**；`pnpm typecheck`、`pnpm release:prepare` + `check:distribution`（41 编译文件）通过；downloads / presentation / header / brand / switcher / sidebar-022 / sidebar-scroll / compatibility / sdk / window-contracts / guest / links 通过；`check-sidebar-rows` 仍只有既有 Windows 行高一项失败（pristine 同样），`check-website-bootstrap` 仍为 CRLF 源码断言环境问题。
 
 未做：实机验收（真实账号会话的整段与按轮次导出、长对话采集、真实站点上勾选框位置与点击、结构变化失败关闭）。未增版本号、未装 desktop、未提交/发布。
+### 2026-12-12 / 未发布：导出到工作区
+
+用户提出「或者加一个导出到工作区吧，这样会方便在对应的工作区里面使用」。先确认可行性：本机 DSH 的 Host 有 `workspaceRegistry`（`list()` 返回 `{id,path,title}`）与 `workingDirectory`，Client 有 `uiWorkspace`/`sessions`，但没有可直接写工作区文件的客户端服务；`workspaceFiles` 只有读。因此采用「Host 侧写盘 + Renderer 不接触路径」的方案，符合「只用官方服务」的约束。
+
+实现：新增 `src/workspace-export.ts`（纯路径策略：绝对路径、拒绝盘符根/UNC 根、名字不含分隔符且为 `.md|.json`、目标必须落在 `.dsh-chat/exports/` 内、正文字节与 NUL 校验）；`protocol.ts` 增加 `exportTargets` / `exportChatToWorkspace` 两个严格描述符（结果 schema 仅 `ok/error`，不回传绝对路径）与 `TypertRemoteMap` 条目；`server.ts` 增加两个 `@Remote`，用可选注入的 `workspaceRegistry` 解析目录，`mkdir -p` 后以 `wx` 写入、同名自动加 `-2…-20` 序号，并写 `.dsh-chat/.gitignore`（`*`）；`client.ts` 增加 `listExportTargets` / `saveWebsiteExportToWorkspace`（复用 `websiteRequest` 的取消与 12s），把结果映射成固定提示码；`ui.tsx` 导出菜单按工作区生成「导出到工作区 · <标题>（Markdown/JSON）」，`website-navigation.ts` 的 `export` 命令加可选 `workspace`；`web-surface.tsx` 在生成文件后按 `workspace` 分流（有则走 Host 写入，否则仍走另存为）。中英 README、requirements、设计文档 §11.3 同步。
+
+验证：`pnpm typecheck` 通过；`release:prepare` + `check:distribution`（42 编译文件）通过；`check:website-export` 64 项 fixture + 26 项源码断言全过（新增 6 项：Host 远程而非渲染进程写盘、目录来自注册表并二次校验、绝对路径不回传、`.gitignore` 防护、客户端调用与提示码、菜单按工作区生成）；新增 `tests/workspace-export.test.ts` 4 组（合法落点、路径逃逸、根路径、字节上限）通过；`dsh web` 沙盒重启后插件加载正常（日志无激活失败；页面控制台报的是 DSH 自身 `conversation.input: sessions service unavailable`，与本插件无关）。
+
+未做：桌面端实机落盘验收、多工作区菜单点击。未增版本号、未装 desktop、未提交（上一批导出功能已提交为 `5f5831f`）。

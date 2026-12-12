@@ -40,6 +40,9 @@ function noticeText(notice: WebsiteNotice | null | undefined, t: (text: string) 
     case 'export-save-failed': return t('导出已生成，但保存失败')
     case 'export-not-ready': return t('网页还没准备好，请稍后再导出')
     case 'export-no-conversation': return t('当前没有可导出的对话，请先打开一个会话')
+    case 'export-workspace-saved': return t('已导出到工作区的 .dsh-chat/exports')
+    case 'export-workspace-failed': return t('导出到工作区失败，请重试')
+    case 'export-workspace-unsupported': return t('当前 DSH 不支持写入工作区，请改用「导出为 Markdown/JSON」')
     case 'export-unsupported': return t('当前页面结构未识别，暂时无法导出')
     default: return null
   }
@@ -547,7 +550,7 @@ export function DshChatWebSurface({ bridge, nativeBrowser }: PropsRuntime<'shell
       }
       return false
     }
-    const runWebsiteExport = async (format: 'markdown' | 'json', href?: string, selectionOnly = false) => {
+    const runWebsiteExport = async (format: 'markdown' | 'json', href?: string, selectionOnly = false, workspace?: string) => {
       if (!await prepareExportPage(href)) {
         if (active()) bridge.reportWebsiteNotice(generation, 'export-not-ready')
         if (selectionOnly) disposeExportSelection()
@@ -594,6 +597,13 @@ export function DshChatWebSurface({ bridge, nativeBrowser }: PropsRuntime<'shell
         }
         const file = websiteExportFile(result, title)
         if (!file) { if (active()) bridge.reportWebsiteNotice(generation, 'export-rejected'); disposeExportSelection(); return }
+        // «Export to workspace» writes through the Host (path stays there); the
+        // save dialog remains the default target.
+        if (workspace && bridge.saveWebsiteExportToWorkspace) {
+          void bridge.saveWebsiteExportToWorkspace(file, workspace)
+          if (selectionOnly) disposeExportSelection()
+          return
+        }
         bridge.saveWebsiteExport(file)
         if (selectionOnly) disposeExportSelection()
         return
@@ -616,10 +626,10 @@ export function DshChatWebSurface({ bridge, nativeBrowser }: PropsRuntime<'shell
     // One export at a time: the menu, the picker bar and a late retry must never
     // start two reads of the same transcript.
     let exportBusy = false
-    const exportOnce = async (format: 'markdown' | 'json', href?: string, selectionOnly = false) => {
+    const exportOnce = async (format: 'markdown' | 'json', href?: string, selectionOnly = false, workspace?: string) => {
       if (exportBusy) return
       exportBusy = true
-      try { await runWebsiteExport(format, href, selectionOnly) } finally { exportBusy = false }
+      try { await runWebsiteExport(format, href, selectionOnly, workspace) } finally { exportBusy = false }
     }
     const snapshotCommand = (): WebsiteCommand => {const snapshot=bridge.getSnapshot();return {type:'snapshot',showOriginal:snapshot.showWebsiteNavigation, headerInset:headerInset(snapshot.viewport)}}
     const syncNavigation = () => {
@@ -641,7 +651,7 @@ export function DshChatWebSurface({ bridge, nativeBrowser }: PropsRuntime<'shell
     const stopCommands = bridge.bindWebsiteNavigation(generation, command => {
       if(command.type!=='snapshot') fastPollingUntil=Date.now()+8000
       if (command.type==='export') {
-        queued=queued.then(()=>exportOnce(command.format,command.href))
+        queued=queued.then(()=>exportOnce(command.format,command.href,false,command.workspace))
         return queued
       }
       if (command.type==='export-select') {
