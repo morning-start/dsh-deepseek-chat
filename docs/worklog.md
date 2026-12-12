@@ -1594,3 +1594,7 @@ P1 交付后用户要求继续，按已拍板的「网页内复选框」形态�
 ### 2026-12-12 / 包名改为 @morning-start/dsh-deepseek-chat（0.1.0 未发布）
 
 用户选择自己的 npm scope。`package.json` name 改为 `@morning-start/dsh-deepseek-chat`（version 仍 0.1.0，publishConfig 已有 access: public），`cordis.patch.yml` 的 name 同步并**加引号**（YAML 的 `@` 不能作裸量开头）。slot id / 服务名 / HOST_ENTRY_ID / credential key / protocol 的 package 字符串全部保持原样——它们是运行时命名空间，改名会切断既有偏好与登录记忆。README 中英安装命令、tarball 示例、卸载命令与版本表述同步。验证：release:prepare（42 文件）、check:website-export（76+37）、check-project 12/12、plugin check 0 fail、release check 11/11；rehearse 在沙盒 rename-check 打包安装，scoped 包进入 profile 的 bundles，沙盒起得来但未验桌面端激活。待办：npm 上需拥有/创建 `@morning-start` scope 才能发布，否则 E403。
+
+### 2026-12-12 / 未发布：移除模式切换快捷键（0.1.1）
+
+用户要求删除模式切换快捷键。删除 `src/shortcuts.ts`、`src/website-shortcuts.ts`、三个偏好字段与 schema、设置页快捷键区块、宿主全局 keydown 与 guest capture 拦截器及 `dsh-chat-shortcut:*` 标记、26 条 `.dsh-chat-shortcut-*` 样式、两个检查脚本与两个单测/fixture；平台判断移到 `dsh-new-session.ts`，DSH 自己的 primary+N 新建会话路径保留。README 中英删掉快捷键章节与限制条目，requirements 增 0.1.1 变更记录，AGENTS 验证命令去掉已删脚本。验证：typecheck、release:prepare（40 编译文件）、check:website-export 76/76、check:website-bootstrap、check:window-contracts 通过；presentation 94 项中 1 项（控制高度 34px）为既有失败，与本改动无关。待实机：设置页无快捷键区块、切换按钮正常、CHAT 内 primary+N 仍新建官网会话。

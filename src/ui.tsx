@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom'
 import { createElement, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { BrandWordmark, IconSearchOutlineRegular, IconCloseFillRegular, IconNewChatOutlineRegular, IconPanelLeftOutlineRegular, IconRefreshOutlineRegular, IconRightUpOutlineRegular, IconWarningOutlineRegular, IconLoadingOutlineRegular, IconEllipsisOutlineRegular, IconEditOutlineRegular, IconPinOutlineRegular, IconShareOutlineRegular, IconTrashOutlineRegular, Menu, Modal, Button, Input, IconChevronDownOutlineRegular, Tooltip, Switch, Toast, ShortcutKeys, IconChevronsUpDownOutlineRegular, IconDownloadOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+import { BrandWordmark, IconSearchOutlineRegular, IconCloseFillRegular, IconNewChatOutlineRegular, IconPanelLeftOutlineRegular, IconRefreshOutlineRegular, IconRightUpOutlineRegular, IconWarningOutlineRegular, IconLoadingOutlineRegular, IconEllipsisOutlineRegular, IconEditOutlineRegular, IconPinOutlineRegular, IconShareOutlineRegular, IconTrashOutlineRegular, Menu, Modal, Button, Input, IconChevronDownOutlineRegular, Tooltip, Switch, Toast, IconChevronsUpDownOutlineRegular, IconDownloadOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { ComponentType } from 'react'
 import type { StoredEntry } from '@deepseek-ai/dsh-client-ui-slots'
 import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
@@ -13,7 +13,6 @@ import { translate } from './i18n.js'
 import { readSurfaceBorderRadius } from './surface-clip.js'
 import { guardHarnessSearchReplay } from './search-replay-guard.js'
 import { markBrandVisual } from './sidebar-adapter.js'
-import { captureShortcut, DEFAULT_SHORTCUT, shortcutKeycaps, shortcutPlatform, validShortcut, SHORTCUT_CAPTURE_HINT, SHORTCUT_INVALID_HINT, SHORTCUT_PENDING_HINT, SHORTCUT_RESERVED_HINT, type ShortcutPlatform } from './shortcuts.js'
 import type { WebsiteFile } from './website-downloads.js'
 import type { WebsiteExportFile } from './website-export.js'
 import type { WebsiteCommand, WebsiteNavigation } from './website-navigation.js'
@@ -592,125 +591,6 @@ export function DshChatLeadingControls({bridge}: PropsRuntime<'shell.leading'> &
   </div>
 }
 
-/** Boxed shortcut field (same geometry as the label inputs above). It shows
- * the current keycaps until clicked; editing then reveals DSH's inline
- * reset/remove actions and recorder inside the same frame. */
-function ShortcutInput({value,onChange,disabled,label,prefix,platform,t}:{
-  value:string;onChange:(next:string)=>void;disabled:boolean;label:string;prefix:string;platform:ShortcutPlatform;t:(text:string)=>string
-}) {
-  const [editing,setEditing]=useState(false)
-  const [capturing,setCapturing]=useState(false)
-  const [notice,setNotice]=useState<string|null>(null)
-  const field=useRef<HTMLDivElement>(null)
-  const recorder=useRef<HTMLButtonElement>(null)
-  const keycaps=value ? shortcutKeycaps(value,platform) : []
-  const stop=()=>{setCapturing(false);setNotice(null)}
-  const leave=()=>{stop();setEditing(false)}
-  const enter=()=>{if(disabled)return;setEditing(true);setNotice(null)}
-  useEffect(()=>{if(editing)recorder.current?.focus()},[editing])
-  return <div ref={field} className="dsh-chat-shortcut-field" data-editing={editing||undefined}
-    onBlurCapture={event=>{if(!field.current?.contains(event.relatedTarget as Node | null))leave()}}>
-    <span className="dsh-chat-shortcut-prefix" aria-hidden="true">{prefix}</span>
-    <div className="dsh-chat-shortcut-body">
-      {editing ? <>
-        <button type="button" className="dsh-chat-shortcut-inline-action" disabled={disabled}
-          onClick={()=>{onChange(DEFAULT_SHORTCUT);leave()}}>{t('恢复默认')}</button>
-        {value!=='' && <button type="button" className="dsh-chat-shortcut-inline-action" disabled={disabled}
-          onClick={()=>{onChange('');leave()}}>{t('移除')}</button>}
-        <button ref={recorder} type="button" className="dsh-chat-shortcut-recorder" data-dsh-chat-shortcut-capture=""
-          aria-label={label} aria-invalid={notice ? true : undefined} disabled={disabled}
-          onFocus={()=>{setCapturing(true);setNotice(null)}}
-          onBlur={()=>{setCapturing(false);setNotice(null)}}
-          onClick={()=>{setCapturing(true);setNotice(null);recorder.current?.focus()}}
-          onKeyDown={event=>{
-            if(!capturing)return
-            const result=captureShortcut(event,platform)
-            if(result.kind==='cancel'){event.preventDefault();leave();event.currentTarget.blur();return}
-            if(result.kind==='clear'){event.preventDefault();onChange('');leave();event.currentTarget.blur();return}
-            if(result.kind==='pending'){event.preventDefault();setNotice(SHORTCUT_PENDING_HINT);return}
-            if(result.kind==='invalid'){event.preventDefault();setNotice(SHORTCUT_INVALID_HINT);return}
-            if(result.kind==='reserved'){event.preventDefault();setNotice(SHORTCUT_RESERVED_HINT);return}
-            event.preventDefault();onChange(result.value);leave();event.currentTarget.blur()
-          }}>
-          {capturing ? t(notice ?? SHORTCUT_CAPTURE_HINT)
-            : value ? <ShortcutKeys keys={keycaps}/> : t('请设置快捷键')}
-        </button>
-      </> : <button type="button" className="dsh-chat-shortcut-display" aria-label={label}
-          disabled={disabled} onClick={enter} onFocus={enter}>
-        {value ? <ShortcutKeys keys={keycaps}/> : t('请设置快捷键')}
-      </button>}
-    </div>
-  </div>
-}
-
-/** Mode-switch shortcuts: on/off, two capture fields, save and restore defaults. */
-function ShortcutSettings({bridge,state}:{bridge:DshChatUIBridge;state:DshChatViewState}) {
-  const t=(text:string|null|undefined)=>translate(state.language,text)
-  const preferences=state.switchPreferences ?? DEFAULT_SWITCH_PREFERENCES
-  const ready=state.switchPreferencesStatus==='ready' && Boolean(bridge.setSwitchPreference)
-  const platform=shortcutPlatform(typeof navigator==='undefined' ? '' : navigator.platform)
-  const [enabled,setEnabled]=useState(preferences.shortcutEnabled)
-  const [chat,setChat]=useState(preferences.shortcutChat)
-  const [harness,setHarness]=useState(preferences.shortcutHarness)
-  const [saving,setSaving]=useState(false)
-  const [error,setError]=useState<string|null>(null)
-  const [hintOpen,setHintOpen]=useState(false)
-  const savingNow=useRef(false)
-  const busy=saving || Boolean(state.switchPreferencesPending)
-  const valid=validShortcut(chat) && validShortcut(harness)
-  const dirty=chat!==preferences.shortcutChat || harness!==preferences.shortcutHarness
-  useEffect(()=>{
-    setEnabled(preferences.shortcutEnabled);setChat(preferences.shortcutChat);setHarness(preferences.shortcutHarness)
-  },[preferences.shortcutEnabled,preferences.shortcutChat,preferences.shortcutHarness])
-  // The switch itself is persisted immediately; the save button only covers the
-  // two bindings inside the editing block.
-  const toggleEnabled=async(next:boolean)=>{
-    if(!ready || busy || savingNow.current || !bridge.setSwitchPreference) return
-    savingNow.current=true;setSaving(true);setError(null)
-    try {
-      if(!await bridge.setSwitchPreference('shortcutEnabled',next)) throw new Error('toggle')
-      setEnabled(next)
-    } catch {setError('快捷键开关保存失败，请重试。')}
-    finally {savingNow.current=false;setSaving(false)}
-  }
-  const save=async()=>{
-    if(!ready || busy || savingNow.current || !valid || !dirty || !bridge.setSwitchPreference) return
-    savingNow.current=true;setSaving(true);setError(null)
-    try {
-      if(chat!==preferences.shortcutChat && !await bridge.setSwitchPreference('shortcutChat',chat)) throw new Error('shortcut chat')
-      if(harness!==preferences.shortcutHarness && !await bridge.setSwitchPreference('shortcutHarness',harness)) throw new Error('shortcut harness')
-    } catch {setError('快捷键设置保存失败，请重试。')}
-    finally {savingNow.current=false;setSaving(false)}
-  }
-  return <div className="dsh-chat-settings-block dsh-chat-shortcut-settings" aria-label={t('快捷键')}>
-    <div className="dsh-chat-shortcut-section">
-      <div className="dsh-chat-preference-row">
-        <div className="dsh-chat-preference-heading-wrap" onMouseLeave={()=>setHintOpen(false)}>
-          <h4 className="dsh-chat-preference-heading">
-            <span>{t('快捷键')}</span>
-            <button type="button" className="dsh-chat-preference-hint" aria-label={t('快捷键说明')} aria-expanded={hintOpen}
-              onClick={()=>setHintOpen(open=>!open)} onBlur={()=>setHintOpen(false)}
-              onKeyDown={event=>{if(event.key==='Escape'){event.preventDefault();setHintOpen(false)}}}>?</button>
-          </h4>
-          {hintOpen && <div role="tooltip" className="dsh-chat-preference-hint-popover">
-            {t('CHAT/HARNESS模式切换快捷键。当两个快捷键相同时，该快捷键可在两个模式之间来回切换。')}
-          </div>}
-        </div>
-        <Switch checked={enabled} onChange={next=>void toggleEnabled(next)} label={t('快捷键')} disabled={!ready || busy}/>
-      </div>
-      {enabled && <>
-        {/* One row aligned with the switch-button row above: left field, right field, save. */}
-        <div className="dsh-chat-shortcut-row">
-          <ShortcutInput value={chat} onChange={setChat} disabled={!ready || busy} label={t('切换到 CHAT 的快捷键')} prefix={t('左侧')} platform={platform} t={t}/>
-          <ShortcutInput value={harness} onChange={setHarness} disabled={!ready || busy} label={t('切换到 HARNESS 的快捷键')} prefix={t('右侧')} platform={platform} t={t}/>
-          <Button className="dsh-chat-shortcut-save" variant="primary" type="button" disabled={!ready || busy || !valid || !dirty} onClick={()=>void save()}>{t('保存')}</Button>
-        </div>
-      </>}
-      {error && <p className="dsh-chat-settings-error" role="alert">{t(error)}</p>}
-    </div>
-  </div>
-}
-
 function ChatPresentationSettings({bridge,state}: {bridge:DshChatUIBridge;state:DshChatViewState}) {
   const t=(text:string)=>translate(state.language,text)
   const preferences=state.switchPreferences ?? DEFAULT_SWITCH_PREFERENCES
@@ -930,7 +810,6 @@ export function DshChatChatSettings({bridge,close}: PropsRuntime<'settings.secti
     {/* One panel with divider-separated rows, like the native general settings. */}
     <section className="dsh-chat-settings-card dsh-chat-settings-group" aria-label={t('Chat 模式设置')}>
       <ChatPresentationSettings bridge={bridge} state={state}/>
-      <ShortcutSettings bridge={bridge} state={state}/>
       <WebsiteLifetimeSettings bridge={bridge} state={state}/>
       <ExportReasoningSettings bridge={bridge} state={state}/>
     </section>

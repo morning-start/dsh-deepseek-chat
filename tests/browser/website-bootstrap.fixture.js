@@ -2,7 +2,6 @@ import React from 'react'
 import { createRoot } from 'react-dom/client'
 import { DshChatWebSurface } from '../../src/web-surface.tsx'
 import { websiteSessionCaptureScript } from '../../src/website-session.ts'
-import { websiteShortcutScript } from '../../src/website-shortcuts.ts'
 
 // Production React hooks and Surface. Only Electron's webview and the host bridge
 // are stand-ins. No account, website or application network request is made.
@@ -119,41 +118,6 @@ window.fixtureDone = (async () => {
   patch({ mode: 'harness' }); await settle()
   patch({ mode: 'chat' }); await until(() => focusCount() > beforeEnter)
   check('switching back to CHAT focuses the website composer', focusCount() > beforeEnter)
-  // The injected guest interceptor consumes the shortcut before the page sees
-  // it and reports the action over the console channel.
-  const shortcutScript = websiteShortcutScript({ enabled: true, chat: 'Tab', harness: 'Tab', primary: 'control' })
-  eval(shortcutScript)
-  const logged = []
-  const originalLog = console.log
-  console.log = (...args) => { logged.push(args.join(' ')) }
-  const pageTab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
-  window.dispatchEvent(pageTab)
-  const composingTab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
-  Object.defineProperty(composingTab, 'isComposing', { value: true })
-  window.dispatchEvent(composingTab)
-  const newSessionKey = new KeyboardEvent('keydown', { key: 'n', code: 'KeyN', ctrlKey: true, bubbles: true, cancelable: true })
-  window.dispatchEvent(newSessionKey)
-  const plainN = new KeyboardEvent('keydown', { key: 'n', code: 'KeyN', bubbles: true, cancelable: true })
-  window.dispatchEvent(plainN)
-  console.log = originalLog
-  const sent = logged.filter(line => line.startsWith('dsh-chat-shortcut:'))
-  check('the injected guest interceptor consumes the shortcut before the page', pageTab.defaultPrevented && sent.filter(line => line.endsWith(':toggle')).length === 1)
-  check('IME composition keys stay with the page', !composingTab.defaultPrevented && sent.filter(line => line.endsWith(':toggle')).length === 1)
-  check('primary+N in the guest is reported as a new CHAT conversation',
-    newSessionKey.defaultPrevented && sent.includes('dsh-chat-shortcut:new') && !plainN.defaultPrevented)
-  const consoleEvent = new Event('console-message')
-  Object.defineProperty(consoleEvent, 'message', { value: 'dsh-chat-shortcut:toggle' })
-  guest().dispatchEvent(consoleEvent)
-  await until(() => state.mode === 'harness')
-  check('the host routes the guest shortcut marker to the mode switch', state.mode === 'harness')
-  patch({ mode: 'chat' }); await settle()
-  const beforeNew = commands.length
-  const newEvent = new Event('console-message')
-  Object.defineProperty(newEvent, 'message', { value: 'dsh-chat-shortcut:new' })
-  guest().dispatchEvent(newEvent)
-  await until(() => commands.length > beforeNew)
-  check('the host routes the guest new-session marker to a CHAT conversation',
-    commands.some(command => command.type === 'new'))
   data.proof = false; data.needsDesktopChrome = true
   await until(() => first.style.minWidth === '1024px')
   check('a first header after new-chat is measured on the same document without reload', data.reloads === 0 && loads.length === 1 && guest() === first)

@@ -27,8 +27,7 @@ import { createSidebarBinding } from './sidebar-adapter.js'
 import { bindChatSettingsIconSlot, CHAT_SETTINGS_SECTION_ID } from './settings-icon.js'
 import { HOST_ENTRY_ID } from './identity.js'
 import { DEFAULT_SWITCH_PREFERENCES, parseSwitchPreferences, validSwitchPreference, type SwitchPreferences } from './preferences.js'
-import { shouldHandleShortcut, shortcutAction, shortcutTarget, shortcutPlatform } from './shortcuts.js'
-import { takeOverDshWebviewShortcuts } from './dsh-new-session.js'
+import { shortcutPlatform, takeOverDshWebviewShortcuts } from './dsh-new-session.js'
 import type { ConfigForm } from '@deepseek-ai/dsh-client-ui-settings/client'
 
 export const name = 'dsh-deepseek-chat'
@@ -560,9 +559,6 @@ export function apply(ctx: Context): void {
             || (field==='switchOrder' && switchPreferences.switchOrder===value)
             || (field==='chatLabel' && switchPreferences.chatLabel===value)
             || (field==='harnessLabel' && switchPreferences.harnessLabel===value)
-            || (field==='shortcutEnabled' && switchPreferences.shortcutEnabled===value)
-            || (field==='shortcutChat' && switchPreferences.shortcutChat===value)
-            || (field==='shortcutHarness' && switchPreferences.shortcutHarness===value)
           switchPreferencesError=applied ? null : 'CHAT 设置保存失败，请重试。'
         }
         return applied
@@ -700,32 +696,12 @@ export function apply(ctx: Context): void {
     websiteAuthenticationStatus='error';websiteSessionStatus='error';websiteSessionError=message
     publish()
   }
-  // Switching shortcuts. They win in text fields and over the CHAT webview; only
-  // the settings capture field may take the key while a new binding is recorded.
-  // A focused CHAT guest is handled by its own before-input-event listener.
+  // DSH binds primary+N to "new session". Inside CHAT it must create a new
+  // website conversation instead of starting a HARNESS session (which would
+  // leave CHAT). Consuming the key keeps DSH's own shortcut dispatcher out.
   ctx.effect(() => {
     const handler = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing) return
-      if (switchPreferencesStatus === 'ready' && switchPreferences.shortcutEnabled && mode.canEnter()) {
-        const target = event.target
-        const element = target instanceof Element ? target : null
-        const capturing = Boolean(element?.closest('[data-dsh-chat-shortcut-capture]'))
-        if (shouldHandleShortcut({ enabled: true, modeEnabled: true, capturing,
-          composing: event.isComposing, defaultPrevented: event.defaultPrevented })) {
-          const action = shortcutAction(event, switchPreferences.shortcutChat, switchPreferences.shortcutHarness)
-          const target = action ? shortcutTarget(action, switchPreferences.switchOrder ?? 'chat-first') : null
-          if (target) {
-            event.preventDefault()
-            event.stopImmediatePropagation()
-            if (target === 'toggle') mode.select(mode.getSnapshot().mode === 'chat' ? 'harness' : 'chat')
-            else mode.select(target)
-            return
-          }
-        }
-      }
-      // DSH binds primary+N to "new session". Inside CHAT it must create a new
-      // website conversation instead of starting a HARNESS session (which would
-      // leave CHAT). Consuming the key keeps DSH's own shortcut dispatcher out.
       if (mode.getSnapshot().mode !== 'chat' || !mode.canEnter()) return
       const primary = shortcutPlatform(typeof navigator === 'undefined' ? '' : navigator.platform) === 'mac'
         ? event.metaKey : event.ctrlKey

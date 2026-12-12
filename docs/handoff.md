@@ -13,6 +13,20 @@
 - **仍未通过（既有环境问题，与本次改动无关）**：`check-sidebar-rows` 的「row height matches the native 32px session row」（Windows 字体/几何）、`check-shortcut-capture` 的 `enter()` 空节点（在未改动的 HEAD 源码上同样失败）。
 - **已确认（2026-12-12）**：用户指定以 `morning-start` 为准。`package.json` 的 `repository`/`homepage`/`bugs` 与中英 README 的安装地址全部改为 `https://github.com/morning-start/dsh-deepseek-chat`；历史文档里的旧地址保留原样（属历史记录）。
 
+## 2026-12-12 未发布改动：移除模式切换快捷键（0.1.1）
+
+用户要求「把快捷键删除了」。整套可配置快捷键功能已移除，而不是隐藏入口：
+
+- 删除 `src/shortcuts.ts`、`src/website-shortcuts.ts`；平台判断搬到 `src/dsh-new-session.ts`（`ShortcutPlatform` / `shortcutPlatform`），因为 primary+N「新建会话」的接管仍要用它。
+- 偏好删掉 `shortcutEnabled`/`shortcutChat`/`shortcutHarness`（schema 与解析同步；旧值被忽略）。设置页的「快捷键」区块、输入框/录制/恢复默认/冲突提示、`ShortcutKeys` 引用全部删除；样式里 26 条 `.dsh-chat-shortcut-*` 规则移除。
+- 宿主不再挂模式切换的全局 keydown；CHAT 网页里注入的 capture 拦截器与 `dsh-chat-shortcut:*` console 标记删除。**保留** DSH 自己的 primary+N 新建会话路径（宿主拦截 + webview 注册表接管）。
+- 删除 `scripts/check-shortcuts.mjs`、`scripts/check-shortcut-capture-browser.mjs`、`tests/shortcuts.test.ts`、`tests/website-shortcuts.test.ts`、`tests/browser/shortcut-capture.fixture.js`；`package.json` 去掉两条对应脚本；fixture 里快捷键相关断言与状态字段删除，面板块数断言改为「切换/网页/导出」三块。
+- 文档：中英 README 的快捷键章节与限制条目删除；requirements 增 0.1.1 变更记录；AGENTS 验证命令去掉两个脚本。
+
+验证：`pnpm typecheck`；`release:prepare` → 40 compiled files（原 42）；`check:website-export` 76/76；`check:website-bootstrap`、`check:window-contracts` 通过；`check-presentation-settings-browser` 94 项里 1 项失败——「settings inputs … share one control height」是**既有**问题（测试替身把 Button 的 min-height 写成 36px，生产 CSS 是 34px），与本次删除无关；其余 93 项通过。
+
+待实机：桌面端设置页不再出现快捷键区块、切换按钮照常工作、CHAT 内 primary+N 仍新建官网会话。
+
 ## 2026-12-12 包名改为 `@morning-start/dsh-deepseek-chat`（0.1.0，未发布）
 
 用户选择用自己的 npm scope 发布，所以包名从 `dsh-deepseek-chat` 改为 `@morning-start/dsh-deepseek-chat`，版本仍是 `0.1.0`（首次发布）。旧包 `dsh-deepseek-chat@0.2.33` 仍留在 npm 上，属于前一任维护者，不受影响。

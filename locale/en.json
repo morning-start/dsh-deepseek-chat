@@ -175,8 +175,6 @@
     "附件超过 16 MB，无法保存": "The attachment exceeds 16 MB and cannot be saved",
     "附件已保存": "Attachment saved",
     "附件已开始下载": "Download started",
-    "快捷键": "Shortcuts",
-    "CHAT/HARNESS模式切换快捷键。当两个快捷键相同时，该快捷键可在两个模式之间来回切换。": "CHAT/HARNESS mode switch shortcuts. When both bindings are identical, that shortcut toggles between the two modes.",
     "缓存策略": "Cache policy",
     "保持缓存": "Keep cached",
     "延迟释放": "Release after delay",

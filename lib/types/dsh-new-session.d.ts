@@ -1,4 +1,6 @@
-import type { ShortcutPlatform } from './shortcuts.js';
+export type ShortcutPlatform = 'mac' | 'other';
+/** Which key renders as the primary modifier for a platform string. */
+export declare function shortcutPlatform(platform?: string | null): ShortcutPlatform;
 /** The subset of a DSH shortcut gesture we must recognize. */
 export interface DshShortcutGesture {
     readonly code?: unknown;

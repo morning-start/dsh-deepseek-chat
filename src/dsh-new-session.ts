@@ -1,4 +1,9 @@
-import type { ShortcutPlatform } from './shortcuts.js'
+export type ShortcutPlatform = 'mac' | 'other'
+
+/** Which key renders as the primary modifier for a platform string. */
+export function shortcutPlatform(platform?: string | null): ShortcutPlatform {
+  return /mac|iphone|ipad|ipod/i.test(platform ?? '') ? 'mac' : 'other'
+}
 
 /** The subset of a DSH shortcut gesture we must recognize. */
 export interface DshShortcutGesture {

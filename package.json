@@ -1,6 +1,6 @@
 {
   "name": "@morning-start/dsh-deepseek-chat",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "CHAT / HARNESS mode switcher for DeepSeek Harness",
   "repository": {
     "type": "git",
@@ -73,8 +73,6 @@
     "check:website-guest": "node ./scripts/check-website-guest.mjs",
     "check:website-bootstrap": "node ./scripts/check-website-bootstrap.mjs",
     "check:website-header": "node ./scripts/check-website-header.mjs",
-    "check:shortcuts": "node scripts/check-shortcuts.mjs",
-    "check:shortcut-capture": "node scripts/check-shortcut-capture-browser.mjs",
     "check:website-text-avatar": "node ./scripts/check-website-text-avatar.mjs",
     "check:sidebar-search-guard": "node ./scripts/check-sidebar-search-guard.mjs",
     "check:sidebar-scroll": "node scripts/check-sidebar-scroll.mjs"

@@ -131,7 +131,6 @@ pnpm check:sidebar-rows
 pnpm check:sidebar-scroll
 pnpm check:website-guest
 pnpm check:website-bootstrap && pnpm check:website-header
-pnpm check:shortcuts && pnpm check:shortcut-capture
 node scripts/check-website-bootstrap.mjs --negative-control
 node scripts/check-website-header.mjs --negative-control
 node scripts/check-presentation-settings-browser.mjs

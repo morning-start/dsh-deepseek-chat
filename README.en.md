@@ -15,7 +15,6 @@ Current version **0.1.0** (first release) · Built for **DSH Desktop** · The we
 ## Highlights
 
 - **One-click CHAT / HARNESS switching** next to the brand mark, with the website's conversations, pins and date groups in the sidebar.
-- **Shortcut switching**: `Tab` toggles between modes by default; two custom bindings are supported.
 - **Website caching**: keep, delay-release or release immediately, trading switch speed against Developer Tools (F12).
 - **Attachment downloads**: code blocks, images and common attachments can be saved locally; external links open in your browser.
 - **Native look**: language, theme and text size follow DSH.
@@ -26,7 +25,7 @@ The plugin is designed for a **"discuss first, build second"** workflow:
 
 1. Switch to **CHAT** and settle the plan in the website chat (this does not spend Harness tokens).
 2. Copy the conclusion, or share the conversation link.
-3. Switch back to **HARNESS** with the shortcut.
+3. Switch back to **HARNESS** with the switch button.
 4. Paste the conclusion to your agent so it builds exactly what was agreed.
 
 Why this helps:
@@ -105,18 +104,6 @@ CHAT uses the website's own sign-in flow; the plugin never reads passwords or co
 
 **Settings → Chat settings → Switch buttons** offers text and icon styles. In text style both labels are editable (up to 10 columns; full-width characters count as two) and applied after **Save**; narrow sidebars truncate them with a tooltip.
 
-### Shortcuts
-
-**Settings → Chat settings → Shortcuts**:
-
-- The switch is on by default; enabling it shows the left and right capture fields plus a Save button; changes apply after Save.
-- Both default to `Tab`, which toggles between modes. When they are different, the left field switches to CHAT and the right field switches to HARNESS.
-- Combinations are supported (e.g. `Ctrl+Shift+X`; the Meta key is shown as `Cmd` on macOS); focus a field and press the keys, `Esc` cancels and `Backspace` clears. An emptied field shows an in-field hint and Save stays disabled.
-- Two identical bindings are intentional: pressing once toggles once, not a conflict.
-- Shortcuts fire whenever the DSH window is focused, including while a **HARNESS text field** or the **CHAT website composer** is focused; the plugin takes priority over the field or page. The only exception is the settings field that records a new binding. If a key collides with the IME or the page, record another combination in settings.
-- If a captured combination is reserved by the system or browser, the field warns about the conflict and does not store it.
-- The `?` next to the title explains the scope.
-
 ### Cache policy
 
 **Settings → Chat settings → Cache policy**:
@@ -152,7 +139,6 @@ The delay accepts 5–3600 seconds.
 ## Limitations
 
 - **DSH Desktop only**; see *Compatibility*. DSH Web is not supported.
-- Shortcuts fire whenever the DSH window is focused (including text fields) but cannot be registered system-wide; OS-level combinations (such as Cmd+Tab on macOS) cannot be intercepted, so pick another binding. Using `Tab` takes over Tab inside fields and the page (focus navigation/indentation) — change it if that collides.
 - F12 is unavailable while the page is cached; choose immediate or delayed release to use it.
 - Downloads only cover user-clicked common formats up to 16 MB; right-click saves, iframe downloads and programmatic downloads are not handled.
 - File-picker and microphone permissions are owned by the DSH host.
