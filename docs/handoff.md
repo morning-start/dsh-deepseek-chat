@@ -13,6 +13,16 @@
 - **仍未通过（既有环境问题，与本次改动无关）**：`check-sidebar-rows` 的「row height matches the native 32px session row」（Windows 字体/几何）、`check-shortcut-capture` 的 `enter()` 空节点（在未改动的 HEAD 源码上同样失败）。
 - **已确认（2026-12-12）**：用户指定以 `morning-start` 为准。`package.json` 的 `repository`/`homepage`/`bugs` 与中英 README 的安装地址全部改为 `https://github.com/morning-start/dsh-deepseek-chat`；历史文档里的旧地址保留原样（属历史记录）。
 
+## 2026-12-12 版本号升至 0.3.0（未发布）
+
+用户要求「更新到 0.3.0」。`package.json` 由 `0.2.33` 改为 `0.3.0`，`pnpm release:prepare` 重建 `lib/`（含 `lib/build-manifest.json` 的 version 与全部输入哈希），分发检查显示 `dsh-deepseek-chat@0.3.0; 42 compiled files match source inputs`。
+
+这一版相对已发布的 0.2.33 包含：导出功能（整段/按轮次、Markdown/JSON、导出到工作区、入口拆分）、思考链单独区分导出（开关默认开、两态标记）、按 DSH 插件标准做的仓库规范化（`checks.json`、`market.json`、release workflow、图标移到包根、locale 对齐、隐私清理）。
+
+验证：`pnpm typecheck`、`check:distribution`（42 文件）、`check:website-export`（76 fixture + 37 断言）、`check-project` 12/12、`dsh_plugin_release check` 11/11（无阻塞项，版本已是 0.3.0）。
+
+**尚未发布**：npm 的 `latest` 仍是 0.2.33，仓库里中英 README 的「当前发布版」与安装示例也仍写 0.2.33——这是已发布事实，将在真正发布 0.3.0 时同步（AGENTS 的发布流程要求）。未打 tag；推 `v0.3.0` 会触发 `.github/workflows/release.yml` 的 npm 发布（需 NPM_TOKEN 或 npm Trusted Publisher）。
+
 ## 2026-12-12 未发布改动：思考导出默认开启（用户后续要求）
 
 交付后用户要求「默认开思考模式导出」。改动与代价：

@@ -1585,3 +1585,6 @@ P1 交付后用户要求继续，按已拍板的「网页内复选框」形态�
 ### 2026-12-12 / 未发布：思考导出默认改为开启（两态）
 
 用户要求「默认开思考模式导出」。`exportReasoning` 默认改为 `true`（显式 false 才关），设置页文案随之调整；同时把思考状态由 `included | none | unrecognized` 收窄为 `included | none`，删除 `export-reasoning-unrecognized` 提示码与中英词条——默认开启后"无钩子"与"没思考"无法区分，保留第三态会误报每个普通会话。降级语义不变（无钩子仍成功、标「否」；正文不可读仍失败）。fixture 把原"降级"用例改为"无钩子仍导出、标 none"，check 断言改为默认开。验证：typecheck、`release:prepare`（42 文件）、`check:website-export`（76 fixture + 37 断言）、`check-project` 12/12。代价：默认导出含模型思考，隐私面与体积变大；要旧行为需手动关开关。未实机验证"页面是否提供思考能力"的稳定证据。
+### 2026-12-12 / 版本号升至 0.3.0（未发布）
+
+用户要求「更新到 0.3.0」。`package.json` 0.2.33 → 0.3.0，`pnpm release:prepare` 重建 `lib/`（build-manifest 的 version 与输入哈希同步），分发检查 `dsh-deepseek-chat@0.3.0; 42 compiled files match source inputs`。本版含：导出（整段/按轮次、Markdown/JSON、到工作区、入口拆分）、思考链区分导出（默认开、两态标记）、DSH 插件标准规范化（checks.json / market.json / release workflow / 包根图标 / locale 对齐 / 隐私清理）。验证：typecheck、check:distribution、check:website-export（76 fixture + 37 断言）、check-project 12/12、`dsh_plugin_release check` 11/11。未发布：npm latest 仍为 0.2.33，README 与 AGENTS 的已发布表述暂不改，发布 0.3.0 时再同步；未打 tag（推 v0.3.0 会触发 workflow 发布）。
