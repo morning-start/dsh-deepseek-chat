@@ -66,11 +66,11 @@ dsh plugin --profile desktop add dsh-deepseek-chat@0.2.33
 ### From GitHub
 
 ```text
-https://github.com/xingxingbk-git/dsh-deepseek-chat
+https://github.com/morning-start/dsh-deepseek-chat
 ```
 
 ```bash
-dsh plugin --profile desktop add https://github.com/xingxingbk-git/dsh-deepseek-chat
+dsh plugin --profile desktop add https://github.com/morning-start/dsh-deepseek-chat
 ```
 
 Requires Git on the machine; on Windows install [Git for Windows](https://git-scm.com/install/windows) and reopen DSH.

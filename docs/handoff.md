@@ -11,7 +11,7 @@
 - **索引**：换行转换后 `git status` 出现 186 个「已修改」，而 `git diff` 只有 22 个——根因是索引里残留 CRLF 时代的 stat（`AGENTS.md` 记 21553 字节，实际 21423）。`git update-index --refresh` / `git reset` 都不清，最后用 **`git read-tree HEAD`** 重建索引 stat 恢复正常。这条经验已写进 [AGENTS.md](../AGENTS.md) 的 Git 规则。
 - **产物**：`lib/` 按 LF 源重建（manifest 哈希重算），`pnpm release:prepare` + `check:distribution` 通过（41 文件）；`check-website-export` 64 项 + 20 项源码断言仍通过。
 - **仍未通过（既有环境问题，与本次改动无关）**：`check-sidebar-rows` 的「row height matches the native 32px session row」（Windows 字体/几何）、`check-shortcut-capture` 的 `enter()` 空节点（在未改动的 HEAD 源码上同样失败）。
-- **待用户确认**：`package.json` 的 `repository` 指向 `xingxingbk-git/dsh-deepseek-chat`，而远端 `origin` 是 `morning-start/dsh-deepseek-chat`。两者不一致，需确认哪个是权威地址后再改（会影响 npm 包元数据）。
+- **已确认（2026-12-12）**：用户指定以 `morning-start` 为准。`package.json` 的 `repository`/`homepage`/`bugs` 与中英 README 的安装地址全部改为 `https://github.com/morning-start/dsh-deepseek-chat`；历史文档里的旧地址保留原样（属历史记录）。
 
 ## 2026-12-12 仓库标准化（按 DSH 插件标准）
 
