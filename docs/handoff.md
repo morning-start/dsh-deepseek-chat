@@ -13,6 +13,16 @@
 - **仍未通过（既有环境问题，与本次改动无关）**：`check-sidebar-rows` 的「row height matches the native 32px session row」（Windows 字体/几何）、`check-shortcut-capture` 的 `enter()` 空节点（在未改动的 HEAD 源码上同样失败）。
 - **已确认（2026-12-12）**：用户指定以 `morning-start` 为准。`package.json` 的 `repository`/`homepage`/`bugs` 与中英 README 的安装地址全部改为 `https://github.com/morning-start/dsh-deepseek-chat`；历史文档里的旧地址保留原样（属历史记录）。
 
+## 2026-12-12 未发布改动：思考导出默认开启（用户后续要求）
+
+交付后用户要求「默认开思考模式导出」。改动与代价：
+
+- 偏好 `exportReasoning` 默认 `true`（默认对象、schema `.default(true)`、解析改为 `v.exportReasoning !== false`，只有显式关闭才关）；设置页开关文案改为「默认开启……」。
+- 状态由三态收窄为**两态** `included | none`：默认开启后，"页面没有 `.ds-think-content`"与"这轮模型没思考"在 DOM 上无法区分，保留 `unrecognized` 会把每个普通会话误报成"结构未识别"；相应删除 `export-reasoning-unrecognized` 提示码与中英词条（闭集 21→20）。站点改版导致钩子消失时导出仍成功、标「否」；正文容器读不到仍整份失败。
+- 验证：typecheck；`release:prepare`（42 编译文件）；`check:website-export` **76 fixture + 37 断言**全绿；`check-project` 12/12。
+- 代价（需知情）：导出文件默认会包含模型思考，隐私面与体积都大于此前默认；想要旧行为需在 Chat 设置里关掉该开关。
+- 未验证：真实站点上"页面是否提供思考能力"的稳定证据（用于将来恢复第三态），需要一次只读探针。
+
 ## 2026-12-12 未发布改动：思考链单独区分导出（caption 批次 0–4）
 
 用户问「思考链有单独区分吗」→ 设计（`docs/design/01–03`）→ 用户「开始完善」。按 caption 循环逐批落地，仓库门禁每批绿后提交。

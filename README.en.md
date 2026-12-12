@@ -143,8 +143,8 @@ The delay accepts 5–3600 seconds.
 - Picks are stored per turn, so scrolling away and back keeps them; *Select visible* only covers the turns currently rendered — scroll to the ones you need and tick them.
 - Content is grouped by turns (your question plus the answer): Markdown keeps headings, lists, tables, quotes, code fences with language and source, and math; JSON is a versioned document (`dsh-chat-export/v1`) with the title, link, export time and per-turn text — no raw HTML and no image URLs.
 - Images and attachments become placeholders and are not downloaded.
-- **Export reasoning** (Chat settings, off by default): each assistant turn's reasoning gets its own block — a `<details><summary>思考过程</summary>` section before the answer in Markdown, `assistant.reasoning` in JSON, plus a marker in the header and in `features.reasoning` stating yes / no / unrecognised. With the switch off the export is exactly what it was, with no marker at all.
-- When a site change hides the reasoning block, the export still succeeds and marks itself "reasoning not included: page layout not recognised" with a non-blocking notice; only an unreadable answer body fails the whole export.
+- **Export reasoning** (Chat settings, **on by default**): each assistant turn's reasoning gets its own block — a `<details><summary>思考过程</summary>` section before the answer in Markdown, `assistant.reasoning` in JSON, plus a marker in the header and in `features.reasoning` stating yes / no. Turning the switch off gives exactly the previous export, with no marker at all.
+- When a site change hides the reasoning block, the export still succeeds and simply states "no"; only an unreadable answer body fails the whole export.
 - One export is limited to 8 MB / 400 turns and asks you to narrow the range beyond that.
 - A long conversation that needs scrolling is walked automatically: the page scrolls briefly during the read and returns to where it was.
 - The conversation is read only when you click export, and the converted text goes straight to the save dialog without being kept anywhere.

@@ -182,7 +182,7 @@ CHAT 模式目前只有聊天视图与导航投影，没有导出能力。目标
 
 - 代码块：```` ```{lang} `` ` 包裹 `.md-code-block` 的原文；
 - 表格/列表/引用/行内代码/链接按 GFM 输出；公式保留为 `$...$` / `$$...$$`（`.ds-markdown-math` 内有原文则取原文，否则取可见文本）；
-- 思考过程**默认不导出**；Chat 设置开启「导出思考过程」后，每轮思考单独成段（Markdown 折叠块 / JSON `assistant.reasoning`），文件头与 `features.reasoning` 标注「是 / 否 / 未识别」，关闭时完全不写标记，导出与既有行为逐字一致（见 §11.4）；
+- 思考过程**默认导出**（Chat 设置可关，见 §11.4 的默认值变更记录）：每轮思考单独成段（Markdown 折叠块 / JSON `assistant.reasoning`），文件头与 `features.reasoning` 标注「是 / 否」；关闭时完全不写标记，导出与既有行为逐字一致；
 - 图片/附件只输出占位标记（方括号「图片」或附件名），不下载、不带签名 URL。
 
 ### 7.2 JSON
@@ -297,18 +297,20 @@ CHAT 模式目前只有聊天视图与导航投影，没有导出能力。目标
 
 | 位置 | 内容 |
 | --- | --- |
-| [src/website-export.ts](../src/website-export.ts) | `skipClass` 含 `ds-think-content`（正文剔除，覆盖"嵌在正文容器内"的形状）；`plainText` 从 root 子节点起遍历，以便直接读被剔除的容器本身；`collectWebsiteExport` 第 9 个参数 `reasoning`；JSON `assistant.reasoning` 与顶层 `features.reasoning`；Markdown 折叠段与文件头标记；三值状态 `included / none / unrecognized` |
-| [src/web-surface.tsx](../src/web-surface.tsx) | 从快照读 `exportReasoning` 并传入脚本；`unrecognized` 时保存前报 `export-reasoning-unrecognized` |
+| [src/website-export.ts](../src/website-export.ts) | `skipClass` 含 `ds-think-content`（正文剔除，覆盖"嵌在正文容器内"的形状）；`plainText` 从 root 子节点起遍历，以便直接读被剔除的容器本身；`collectWebsiteExport` 第 9 个参数 `reasoning`；JSON `assistant.reasoning` 与顶层 `features.reasoning`；Markdown 折叠段与文件头标记；两态 `included / none`（2026-12-12 由三态收窄，见下） |
+| [src/web-surface.tsx](../src/web-surface.tsx) | 从快照读 `exportReasoning` 并传入脚本（默认值 `true`） |
 | [src/preferences.ts](../src/preferences.ts) / [preferences-schema.ts](../src/preferences-schema.ts) | `exportReasoning: boolean`，默认 `false`，解析只在 `=== true` 时为真 |
 | [src/ui.tsx](../src/ui.tsx) | Chat 设置「导出思考过程」开关（官方 `Switch`） |
 | [tests/browser/website-export.fixture.js](../tests/browser/website-export.fixture.js) | 12 项思考用例：开关关/开、嵌套在正文内、无思考、三种标记状态、关态一致性 |
 | [scripts/check-website-export.mjs](../scripts/check-website-export.mjs) | 接线扫描（四层、预算 0）+ 提示码闭集 + 思考相关源码断言 |
 
-判据（现行）：开关关闭时输出与改动前一致且不含任何标记；开启时思考只出现在折叠段/`reasoning` 字段；`unrecognized` 仍导出成功并提示；正文读不到才整份失败。
+判据（现行）：开关关闭时输出与改动前一致且不含任何标记；开启时思考只出现在折叠段/`reasoning` 字段，标为「是 / 否」；没有思考钩子仍导出成功（标「否」）；正文读不到才整份失败。
+
+**默认值与状态数变更（2026-12-12，按用户要求）**：开关改为**默认开**；同时把三态收窄为两态。理由：默认开启后，"页面没有 `.ds-think-content`"既可能是站点改版，也可能只是这轮模型没思考，二者的 DOM 证据无法区分；保留 `unrecognized` 会让每个普通会话都被标成"结构未识别"。若将来找到"页面确实提供思考能力"的稳定证据（例如 composer 的深度思考开关，需一次实机只读探针），可恢复第三态。
 
 ## 12. 待定
 
-- ~~思考过程是否导出~~（已决定：默认关，Chat 设置可开；见 §11.4）；
+- ~~思考过程是否导出~~（已决定：**默认开**，Chat 设置可关；见 §11.4）；
 - 是否需要「仅导出回答」的第二个勾选维度；
 - 是否在浮动条显示文件大小预估；
 - 选择模式的进入方式是否还要支持快捷键（避免与现有切换快捷键冲突）。

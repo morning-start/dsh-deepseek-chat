@@ -325,11 +325,11 @@ const run = async () => {
     && !offMarkdown.text.includes('含思考过程')))
 
   mount(shape(2))
-  const degradedMarkdown = await collect('markdown', '测试会话', { reasoning: true })
-  const degradedJson = await collect('json', '测试会话', { reasoning: true })
-  check('a page without the reasoning hook degrades instead of failing', Boolean(degradedJson && degradedJson.kind === 'file'
-    && degradedJson.features?.reasoning === 'unrecognized'
-    && degradedMarkdown && degradedMarkdown.kind === 'file' && degradedMarkdown.text.includes('未识别')))
+  const hooklessMarkdown = await collect('markdown', '测试会话', { reasoning: true })
+  const hooklessJson = await collect('json', '测试会话', { reasoning: true })
+  check('a page without the reasoning hook still exports and is marked as none', Boolean(hooklessJson && hooklessJson.kind === 'file'
+    && hooklessJson.features?.reasoning === 'none'
+    && hooklessMarkdown && hooklessMarkdown.kind === 'file' && hooklessMarkdown.text.includes('> 含思考过程：否')))
 
   mount(shape(2), { extra: '<div class="ds-think-content"><p>页面别处有思考</p></div>' })
   const elsewhereJson = await collect('json', '测试会话', { reasoning: true })

@@ -12,5 +12,5 @@ export const SwitchPreferencesConfig = schema.object({
   shortcutEnabled: schema.boolean().default(true).volatile(),
   shortcutChat: schema.string().max(64).default('Tab').volatile(),
   shortcutHarness: schema.string().max(64).default('Tab').volatile(),
-  exportReasoning: schema.boolean().default(false).volatile(),
+  exportReasoning: schema.boolean().default(true).volatile(),
 })

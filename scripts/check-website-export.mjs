@@ -108,10 +108,9 @@ assert('reasoning is a separate JSON field that only appears when asked for',
   /reasoning \? \{ reasoning: turn\.reasoning \|\| null \}/.test(exporter))
 assert('markdown keeps the reasoning in its own collapsible block',
   exporter.includes('<details><summary>思考过程</summary>'))
-assert('the reasoning switch defaults to off', /exportReasoning: v\.exportReasoning === true/.test(preferences))
+assert('the reasoning switch defaults to on', /exportReasoning: v\.exportReasoning !== false/.test(preferences))
 assert('the settings page offers the reasoning switch', ui.includes("setSwitchPreference?.('exportReasoning'") && ui.includes('导出思考过程'))
 assert('the file states whether reasoning is included', exporter.includes('features: { reasoning: reasoningState }') && exporter.includes('含思考过程'))
-assert('a degraded reasoning export still saves and warns', surface.includes("result.features?.reasoning === 'unrecognized'"))
 
 assert('the workspace target receives the same payload as the save dialog', /saveWebsiteExportToWorkspace\(file, workspace\)/.test(surface))
 assert('role ambiguity fails closed', exporter.includes("failed('structure')") && exporter.includes("failed('too-large')"))

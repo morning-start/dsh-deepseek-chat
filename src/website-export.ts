@@ -18,7 +18,7 @@ export type WebsiteExport =
   | {
     readonly kind: 'file'; readonly format: WebsiteExportFormat; readonly text: string; readonly turns: number
     /** Only present when the export asked for reasoning. */
-    readonly features?: { readonly reasoning: 'included' | 'none' | 'unrecognized' }
+    readonly features?: { readonly reasoning: 'included' | 'none' }
   }
   | { readonly kind: 'failed'; readonly reason: WebsiteExportReason; readonly detail?: string }
 
@@ -70,7 +70,7 @@ export function parseWebsiteExport(value: unknown): WebsiteExport | null {
   if (record.features !== undefined) {
     if (typeof record.features !== 'object' || record.features === null) return null
     const state = (record.features as Record<string, unknown>).reasoning
-    if (state !== 'included' && state !== 'none' && state !== 'unrecognized') return null
+    if (state !== 'included' && state !== 'none') return null
     return { kind: 'file', format: record.format, text: record.text, turns: record.turns, features: { reasoning: state } }
   }
   return { kind: 'file', format: record.format, text: record.text, turns: record.turns }
@@ -379,8 +379,7 @@ export function collectWebsiteExport(doc: Document, origin: string, format: stri
       // causes: the page has the hook but these turns have none, or the hook is gone
       // (site changed) and we must not claim the conversation had no reasoning.
       const reasoningState = !reasoning ? 'off'
-        : readTurns.some(turn => Boolean(turn.reasoning)) ? 'included'
-          : doc.querySelector('.ds-think-content') ? 'none' : 'unrecognized'
+        : readTurns.some(turn => Boolean(turn.reasoning)) ? 'included' : 'none'
       let text: string
       if (format === 'json') {
         text = JSON.stringify({
@@ -399,7 +398,7 @@ export function collectWebsiteExport(doc: Document, origin: string, format: stri
           `> 导出时间：${new Date().toISOString()}`,
           `> 范围：${selectionOnly ? `选中轮次（${readTurns.length}/${total}）` : `整段（${total} 轮）`}`,
           ...(reasoning
-            ? [`> 含思考过程：${reasoningState === 'included' ? '是' : reasoningState === 'unrecognized' ? '未识别（站点结构未识别）' : '否'}`]
+            ? [`> 含思考过程：${reasoningState === 'included' ? '是' : '否'}`]
             : []), '']
         for (const turn of readTurns) {
           parts.push('## 用户', '', turn.user || '（无文字内容）', '')

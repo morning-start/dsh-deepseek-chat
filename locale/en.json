@@ -186,6 +186,6 @@
     "「DeepSeek Chat」插件与当前DSH版本不兼容，建议更新插件或DSH版本": "The \"DeepSeek Chat\" plugin is not compatible with this DSH version. Please update the plugin or DSH.",
     "交换左右位置": "Swap left/right order",
     "反转按钮位置": "Reverse button order",
-    "本次导出未包含思考过程：站点结构未识别": "This export does not include reasoning: the page layout was not recognised"
+    "默认开启：Markdown 与 JSON 会单独包含模型的思考过程。关闭后导出与旧版一致，不写任何标记。": "On by default: Markdown and JSON include the model's reasoning in its own block. Turn it off to get exactly the previous export, with no marker at all."
   }
 }

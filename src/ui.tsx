@@ -77,7 +77,6 @@ export type WebsiteNotice = 'link-unavailable' | 'download-failed' | 'download-t
   | 'export-failed' | 'export-too-large' | 'export-busy' | 'export-unsupported' | 'export-saved' | 'export-requested'
   | 'export-empty-selection' | 'export-timeout' | 'export-rejected' | 'export-save-failed' | 'export-not-ready'
   | 'export-no-conversation' | 'export-workspace-saved' | 'export-workspace-failed' | 'export-workspace-unsupported'
-  | 'export-reasoning-unrecognized'
 
 export interface DshChatUIBridge {
   getSnapshot(): DshChatViewState
@@ -880,7 +879,7 @@ function ExportReasoningSettings({bridge,state}:{bridge:DshChatUIBridge;state:Ds
       <Switch checked={preferences.exportReasoning===true} disabled={!enabled || saving}
         label={t('导出思考过程')} onChange={next=>{void toggle(next)}}/>
     </div>
-    <p className="dsh-chat-preference-note">{t('开启后，Markdown 与 JSON 会单独包含模型的思考过程；默认关闭，导出保持原样。')}</p>
+    <p className="dsh-chat-preference-note">{t('默认开启：Markdown 与 JSON 会单独包含模型的思考过程。关闭后导出与旧版一致，不写任何标记。')}</p>
     {!enabled && <p className="dsh-chat-preference-note">{t('设置服务尚未就绪，请重启 DSH 后重试。')}</p>}
   </div>
 }

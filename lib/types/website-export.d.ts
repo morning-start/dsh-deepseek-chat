@@ -19,7 +19,7 @@ export type WebsiteExport = {
     readonly turns: number;
     /** Only present when the export asked for reasoning. */
     readonly features?: {
-        readonly reasoning: 'included' | 'none' | 'unrecognized';
+        readonly reasoning: 'included' | 'none';
     };
 } | {
     readonly kind: 'failed';

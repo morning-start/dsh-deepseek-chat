@@ -86,3 +86,15 @@
 - Did: 大小写不敏感地重跑产物检查，并要求六项全中。
 - Evidence: `<details><summary>` / `ds-think-content` / `exportReasoning` / `features: { reasoning: reasoningState }` / `思考过程`（字面或转义）/ `含思考过程` 六项均 `true`，exit 0；随后重跑门禁 `cases=76/76 assertions=38` 与 `check-project` 12/12 仍绿，工作树干净。
 - Outcome: done
+
+## 8. 关闭后需求变更：思考导出改为默认开（两态）
+
+- Saw: 交付后用户要求「默认开思考模式导出」。当前 ``exportReasoning`` 默认 ``false``（``src/preferences.ts`` 的默认对象、``src/preferences-schema.ts`` 的 ``.default(false)``、``parseSwitchPreferences`` 的 ``=== true``），并且三态模型里的 ``unrecognized`` 在默认开启后会频繁误报。
+- Decided:
+  1. 默认改为**开**：默认对象 ``true``、schema ``.default(true)``、解析改为 ``v.exportReasoning !== false``（只有显式 false 才关）。
+  2. 状态从三态收窄为**两态**（``included | none``）：默认开启后，"页面没有 ``.ds-think-content``"与"这轮模型没思考"在 DOM 上无法区分，保留 ``unrecognized`` 会让每个普通会话都被标成"结构未识别"。相应移除 ``export-reasoning-unrecognized`` 提示码与其中英词条（提示码闭集 21→20）。
+  3. 降级语义不变：没有思考钩子仍导出成功，只标「否」；正文容器读不到仍整份失败。
+- Did: ``src/preferences.ts``、``src/preferences-schema.ts``、``src/website-export.ts``（状态与文件头）、``src/web-surface.tsx``（去掉 unrecognized 提示）、``src/ui.tsx``（联合类型与设置说明文案）、两份 locale、fixture（把"降级"用例改为"无钩子仍导出、标为 none"）、check 脚本（默认值断言、删掉提示断言）；README 中英、requirements、设计 §7.1/§11.4/§12、handoff、worklog 同步。
+- Evidence: ``pnpm typecheck`` 通过；``pnpm release:prepare`` → ``42 compiled files match source inputs``；``node scripts/check-website-export.mjs`` → ``passed=True cases=76/76 assertions=37``，exit 0（``the reasoning switch defaults to on``、``a page without the reasoning hook still exports and is marked as none``）；``check-project`` 12/12。
+- 代价与未验证: 默认开启意味着**导出文件默认会包含模型思考**（隐私与体积都更大），这是用户明确要求的默认值；另外，若将来要恢复"站点改版可识别"的第三态，需要一条实机只读探针找到"页面确实提供思考能力"的稳定证据（例如 composer 的深度思考开关），当前没有该证据，故不写猜测性选择器。
+- Outcome: done

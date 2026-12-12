@@ -56,7 +56,7 @@ export interface DshChatViewState {
     readonly websiteNoticeDetail?: string | null;
 }
 /** Fixed codes only: guest or site text never reaches this state. */
-export type WebsiteNotice = 'link-unavailable' | 'download-failed' | 'download-too-large' | 'download-saved' | 'download-requested' | 'export-failed' | 'export-too-large' | 'export-busy' | 'export-unsupported' | 'export-saved' | 'export-requested' | 'export-empty-selection' | 'export-timeout' | 'export-rejected' | 'export-save-failed' | 'export-not-ready' | 'export-no-conversation' | 'export-workspace-saved' | 'export-workspace-failed' | 'export-workspace-unsupported' | 'export-reasoning-unrecognized';
+export type WebsiteNotice = 'link-unavailable' | 'download-failed' | 'download-too-large' | 'download-saved' | 'download-requested' | 'export-failed' | 'export-too-large' | 'export-busy' | 'export-unsupported' | 'export-saved' | 'export-requested' | 'export-empty-selection' | 'export-timeout' | 'export-rejected' | 'export-save-failed' | 'export-not-ready' | 'export-no-conversation' | 'export-workspace-saved' | 'export-workspace-failed' | 'export-workspace-unsupported';
 export interface DshChatUIBridge {
     getSnapshot(): DshChatViewState;
     subscribe(listener: () => void): () => void;

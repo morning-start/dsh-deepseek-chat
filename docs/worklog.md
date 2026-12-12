@@ -1581,3 +1581,7 @@ P1 交付后用户要求继续，按已拍板的「网页内复选框」形态�
 - 门禁新增两道守卫并证明可红：接线扫描（四层、预算 0）与提示码闭集（联合类型 ↔ case ↔ 中英词条）；fixture 76 项、源码断言 38 条。
 
 验证：typecheck、`release:prepare`（42 编译文件）、`check-website-export` 全绿；提交 `bbb719f`（门禁）、`40f0169`（采集与分离）、`6a5f1f5`（开关）、`624133f`（标记与降级）。未实机验证：真实站点上思考块位置/折叠/流式与降级提示的呈现。
+
+### 2026-12-12 / 未发布：思考导出默认改为开启（两态）
+
+用户要求「默认开思考模式导出」。`exportReasoning` 默认改为 `true`（显式 false 才关），设置页文案随之调整；同时把思考状态由 `included | none | unrecognized` 收窄为 `included | none`，删除 `export-reasoning-unrecognized` 提示码与中英词条——默认开启后"无钩子"与"没思考"无法区分，保留第三态会误报每个普通会话。降级语义不变（无钩子仍成功、标「否」；正文不可读仍失败）。fixture 把原"降级"用例改为"无钩子仍导出、标 none"，check 断言改为默认开。验证：typecheck、`release:prepare`（42 文件）、`check:website-export`（76 fixture + 37 断言）、`check-project` 12/12。代价：默认导出含模型思考，隐私面与体积变大；要旧行为需手动关开关。未实机验证"页面是否提供思考能力"的稳定证据。
