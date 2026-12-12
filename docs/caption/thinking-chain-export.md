@@ -79,3 +79,10 @@
   - 桌面端真实入口：设置页开关、导出后文件内容与降级提示的实际呈现——本环境无法驱动 DSH 桌面 webview，沙盒（`dsh web`）没有官网登录与 CHAT；
   - 工作区写盘路径上的 reasoning 字段只做了"同一载荷"的结构断言，未在真实工作区落盘核对。
 - Outcome: done
+## 7. 收尾补证：产物真的带上了这些代码
+
+- Saw: 前一轮只在源码与 fixture 上证过；`lib/client.js` 是提交进仓库的预编译产物，没有单独核对过它是否包含新逻辑。
+- Dead end: 第一版产物检查用 `\u601d` 小写匹配，报 `false`；查看实际字节是 `\u601D\u8003\u8FC7\u7A0B`（esbuild 用大写十六进制转义）。是检查写错，不是产物缺代码。
+- Did: 大小写不敏感地重跑产物检查，并要求六项全中。
+- Evidence: `<details><summary>` / `ds-think-content` / `exportReasoning` / `features: { reasoning: reasoningState }` / `思考过程`（字面或转义）/ `含思考过程` 六项均 `true`，exit 0；随后重跑门禁 `cases=76/76 assertions=38` 与 `check-project` 12/12 仍绿，工作树干净。
+- Outcome: done
