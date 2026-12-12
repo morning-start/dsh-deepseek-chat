@@ -561,9 +561,10 @@ export function DshChatWebSurface({ bridge, nativeBrowser }: PropsRuntime<'shell
       for (;;) {
         if (events.signal.aborted || !active() || !approvedOrigin()) return
         let value: unknown
+        const reasoning = bridge.getSnapshot().switchPreferences?.exportReasoning === true
         try {
           value = await executeExportWithRetry(websiteExportScript(format, title,
-            WEBSITE_EXPORT_MAX_BYTES, WEBSITE_EXPORT_MAX_TURNS, WEBSITE_EXPORT_BUDGET_MS, selectionOnly))
+            WEBSITE_EXPORT_MAX_BYTES, WEBSITE_EXPORT_MAX_TURNS, WEBSITE_EXPORT_BUDGET_MS, selectionOnly, reasoning))
         } catch (error) {
           if (!active()) return
           // A guest timeout and a script that never ran need different fixes, so

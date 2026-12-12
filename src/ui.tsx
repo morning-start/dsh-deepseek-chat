@@ -861,6 +861,29 @@ function WebsiteLifetimeSettings({bridge,state}:{bridge:DshChatUIBridge;state:Ds
   </div>
 }
 
+/** Export switch: off by default, so the file stays exactly what it was. */
+function ExportReasoningSettings({bridge,state}:{bridge:DshChatUIBridge;state:DshChatViewState}) {
+  const t=(text:string|null|undefined)=>translate(state.language,text)
+  const preferences=state.switchPreferences ?? DEFAULT_SWITCH_PREFERENCES
+  const enabled=state.switchPreferencesStatus==='ready' && Boolean(bridge.setSwitchPreference)
+  const [saving,setSaving]=useState(false)
+  const headingId=useId()
+  const toggle=async(next:boolean)=>{
+    if(!enabled || saving) return
+    setSaving(true)
+    try { await bridge.setSwitchPreference?.('exportReasoning',next) } finally { setSaving(false) }
+  }
+  return <div className="dsh-chat-settings-block dsh-chat-export-reasoning" aria-labelledby={headingId}>
+    <div className="dsh-chat-preference-row">
+      <h3 id={headingId} className="dsh-chat-preference-heading"><span>{t('导出思考过程')}</span></h3>
+      <Switch checked={preferences.exportReasoning===true} disabled={!enabled || saving}
+        label={t('导出思考过程')} onChange={next=>{void toggle(next)}}/>
+    </div>
+    <p className="dsh-chat-preference-note">{t('开启后，Markdown 与 JSON 会单独包含模型的思考过程；默认关闭，导出保持原样。')}</p>
+    {!enabled && <p className="dsh-chat-preference-note">{t('设置服务尚未就绪，请重启 DSH 后重试。')}</p>}
+  </div>
+}
+
 export function DshChatChatSettings({bridge,close}: PropsRuntime<'settings.section'> & DshChatBridgeProps) {
   const state = useDshChat(bridge)
   const t = (text: string | null | undefined) => translate(state.language, text)
@@ -909,6 +932,7 @@ export function DshChatChatSettings({bridge,close}: PropsRuntime<'settings.secti
       <ChatPresentationSettings bridge={bridge} state={state}/>
       <ShortcutSettings bridge={bridge} state={state}/>
       <WebsiteLifetimeSettings bridge={bridge} state={state}/>
+      <ExportReasoningSettings bridge={bridge} state={state}/>
     </section>
   </section>
 }

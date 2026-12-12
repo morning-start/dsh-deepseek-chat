@@ -14,8 +14,10 @@ export interface SwitchPreferences {
   readonly shortcutEnabled: boolean
   readonly shortcutChat: string
   readonly shortcutHarness: string
+  /** Export the model's reasoning beside the answer; off by default. */
+  readonly exportReasoning: boolean
 }
-export const DEFAULT_SWITCH_PREFERENCES: SwitchPreferences = Object.freeze({switchStyle:'text',switchOrder:'chat-first',chatLabel:'CHAT',harnessLabel:'HARNESS',websiteLifetime:'retain',websiteReleaseDelay:DEFAULT_WEBSITE_RELEASE_DELAY,shortcutEnabled:true,shortcutChat:DEFAULT_SHORTCUT,shortcutHarness:DEFAULT_SHORTCUT})
+export const DEFAULT_SWITCH_PREFERENCES: SwitchPreferences = Object.freeze({switchStyle:'text',switchOrder:'chat-first',chatLabel:'CHAT',harnessLabel:'HARNESS',websiteLifetime:'retain',websiteReleaseDelay:DEFAULT_WEBSITE_RELEASE_DELAY,shortcutEnabled:true,shortcutChat:DEFAULT_SHORTCUT,shortcutHarness:DEFAULT_SHORTCUT,exportReasoning:false})
 /** One write to the switch preferences: labels keep their width limit, while
  * shortcut fields must be keyboard bindings (modifiers + one key), never label
  * text — their stored form is longer than a switch label by design. */
@@ -27,6 +29,7 @@ export function validSwitchPreference(field: keyof SwitchPreferences, value: unk
     case 'websiteReleaseDelay': return typeof value === 'number' && Number.isInteger(value)
       && value >= WEBSITE_RELEASE_DELAY_MIN && value <= WEBSITE_RELEASE_DELAY_MAX
     case 'shortcutEnabled': return typeof value === 'boolean'
+    case 'exportReasoning': return typeof value === 'boolean'
     case 'shortcutChat':
     case 'shortcutHarness': return typeof value === 'string' && validShortcut(value)
     case 'chatLabel':
@@ -60,5 +63,6 @@ export function parseSwitchPreferences(value: unknown): SwitchPreferences {
     shortcutEnabled: v.shortcutEnabled !== false,
     shortcutChat: typeof v.shortcutChat === 'string' && validShortcut(v.shortcutChat) ? v.shortcutChat : DEFAULT_SHORTCUT,
     shortcutHarness: typeof v.shortcutHarness === 'string' && validShortcut(v.shortcutHarness) ? v.shortcutHarness : DEFAULT_SHORTCUT,
+    exportReasoning: v.exportReasoning === true,
   }
 }

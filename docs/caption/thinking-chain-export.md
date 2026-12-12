@@ -16,7 +16,7 @@
 
 - [x] 1. 门禁：接线扫描（`exportReasoning` 五层）、allowlist、`UNWIRED_BUDGET` ratchet、提示码闭集校验 —— `scripts/check-website-export.mjs` | check: 删一处字段或一个词条 → 退出码非 0；恢复为 0
 - [x] 2. guest 采集与分离：读 `.ds-think-content`、正文显式剔除、JSON `assistant.reasoning`、Markdown 折叠段 —— `src/website-export.ts`、`tests/browser/website-export.fixture.js` | deps: 1 | check: fixture 四例（有/无/混合/折叠）+ 负向断言「正文不含思考文本」
-- [ ] 3. 开关 `exportReasoning`（默认关）贯通 schema / 默认值与校验 / client / 设置页 / web-surface —— 五个文件 | deps: 2 | check: 关态输出逐字不变；开态字段出现；ratchet 降到 0
+- [x] 3. 开关 `exportReasoning`（默认关）贯通 schema / 默认值与校验 / client / 设置页 / web-surface —— 五个文件 | deps: 2 | check: 关态输出逐字不变；开态字段出现；ratchet 降到 0
 - [ ] 4. 标记与降级：`features.reasoning`、Markdown 文件头、think 缺失降级与提示码 —— `src/website-export.ts`、`src/web-surface.tsx`、`locale/*` | deps: 3 | check: M1 两条 Given + 中英词条 + 闭集绿
 - [ ] 5. 工作区一致性与文档：工作区 fixture 断言 + README×2 + requirements + design §11 + handoff + worklog | deps: 4 | check: 工作区载荷含 `features`；全量门禁绿
 
@@ -38,4 +38,12 @@
 - Evidence: `node scripts/check-website-export.mjs` → `passed=True cases=72/72 assertions=33`，exit 0；负向断言「答案段不含思考文本」在开关关/开、嵌套三种形状下都成立。
 - Dead end（已修）: 首轮把 `ds-think-content` 加进 `skipClass` 后，`plainText` 对被读的思考节点本身也跳过，导致 `reasoning` 恒为空、4 条用例红。修法：`plainText` 从 root 的子节点开始遍历（root 自身的类仍参与正文剔除，但不再阻止"直接读它"）。
 - 偏差记录: 设计里的判据 1「关态逐字等于改动前」在"思考块嵌在正文容器内"这一形状下会不成立——那种形状下今天的导出本来就把思考混在答案里，剔除属于**修正**而非行为保持。故判据 1 精确化为：关态**不新增**思考、且同一份文档"页面有无思考块"时输出一致（fixture 已断言）。
+- Outcome: done
+## 3. 开关 exportReasoning（默认关）贯通
+
+- Saw: 偏好层没有导出相关字段；`web-surface` 调 `websiteExportScript` 只传 6 个参数；设置页没有该开关。门禁的 WIRING 当初把 `client.ts` 列为必须层，但这一层实际只是转发，不需要知道偏好名。
+- Decided: ① `SwitchPreferences` 加 `exportReasoning: boolean`，默认 `false`，`parseSwitchPreferences` 只在严格 `=== true` 时为真；② schema 同步（volatile）；③ 设置页新增「导出思考过程」开关，用官方 `Switch`；④ `web-surface` 从快照读偏好并作为第 7 个参数传进 guest；⑤ WIRING 收窄为「必须知道偏好名的四层」：preferences-schema / preferences / ui / web-surface，`ratchet` 降到 **0**；guest 侧由脚本签名断言与 fixture 行为覆盖，不做假引用。
+- Did: `src/preferences.ts`、`src/preferences-schema.ts`、`src/ui.tsx`（`ExportReasoningSettings`）、`src/web-surface.tsx`、`scripts/check-website-export.mjs`（WIRING 四层、budget 0、两条新断言）。
+- Evidence: `node scripts/check-website-export.mjs` → `passed=True cases=72/72 assertions=35`，exit 0；`the reasoning switch is wired in every layer (unwired 0/0)`；fixture 仍证明关态与"页面有无思考块"无关。
+- 偏差记录: 批 0 的 WIRING 列表把 client.ts 与 website-export.ts 都列进来，实测这两层都不该出现偏好字面量（client 只转发命令、guest 只接收值），若强留会逼出假引用。故收窄为四层，用预算 0 固定。
 - Outcome: done

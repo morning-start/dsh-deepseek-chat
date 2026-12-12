@@ -43,14 +43,13 @@ const state = /export interface DshChatViewState \{([\s\S]*?)\n\}/.exec(ui)?.[1]
 const WIRING = [
   ['preferences-schema.ts', preferencesSchema],
   ['preferences.ts', preferences],
-  ['client.ts', client],
   ['ui.tsx', ui],
   ['web-surface.tsx', surface],
 ]
 /** Names exempt on purpose. Adding one needs a reason in this file. */
 const WIRING_ALLOWLIST = new Set()
 /** Ratchet: only ever lowered. 0 once `exportReasoning` is wired end to end. */
-const UNWIRED_BUDGET = 5
+const UNWIRED_BUDGET = 0
 const unwired = WIRING
   .filter(([name, text]) => !WIRING_ALLOWLIST.has(name))
   .filter(([, text]) => !text.includes('exportReasoning'))
@@ -84,7 +83,7 @@ assert('no transcript text is kept in the view state', state.length > 0 && !/exp
 assert('the client re-checks the file before the native saver', /saveWebsiteExport[\s\S]{0,400}parseWebsiteExportFile/.test(client))
 assert('the client saves through the official file actions', /saveWebsiteExport[\s\S]{0,900}fileActions\.save|actions\.save\(source/.test(client))
 assert('the guest is only read on the approved origin', /runWebsiteExport[\s\S]{0,600}approvedOrigin\(\)/.test(surface))
-assert('the export uses the dedicated bounded script', /websiteExportScript\(format, title,\s*WEBSITE_EXPORT_MAX_BYTES, WEBSITE_EXPORT_MAX_TURNS, WEBSITE_EXPORT_BUDGET_MS, selectionOnly\)/.test(surface))
+assert('the export uses the dedicated bounded script', /websiteExportScript\(format, title,\s*WEBSITE_EXPORT_MAX_BYTES, WEBSITE_EXPORT_MAX_TURNS, WEBSITE_EXPORT_BUDGET_MS, selectionOnly, reasoning\)/.test(surface))
 assert('failures are reported by stage, not as one vague code',
   ['export-not-ready', 'export-timeout', 'export-rejected', 'export-save-failed']
     .every(entry => surface.includes(`'${entry}'`) || client.includes(`'${entry}'`)))
@@ -109,6 +108,8 @@ assert('reasoning is a separate JSON field that only appears when asked for',
   /reasoning \? \{ reasoning: turn\.reasoning \|\| null \}/.test(exporter))
 assert('markdown keeps the reasoning in its own collapsible block',
   exporter.includes('<details><summary>思考过程</summary>'))
+assert('the reasoning switch defaults to off', /exportReasoning: v\.exportReasoning === true/.test(preferences))
+assert('the settings page offers the reasoning switch', ui.includes("setSwitchPreference?.('exportReasoning'") && ui.includes('导出思考过程'))
 assert('role ambiguity fails closed', exporter.includes("failed('structure')") && exporter.includes("failed('too-large')"))
 assert('the export module never touches storage, cookies or the network',
   !/document\.cookie|localStorage|sessionStorage|indexedDB|\bfetch\(/.test(exporter))
