@@ -13,6 +13,19 @@
 - **仍未通过（既有环境问题，与本次改动无关）**：`check-sidebar-rows` 的「row height matches the native 32px session row」（Windows 字体/几何）、`check-shortcut-capture` 的 `enter()` 空节点（在未改动的 HEAD 源码上同样失败）。
 - **已确认（2026-12-12）**：用户指定以 `morning-start` 为准。`package.json` 的 `repository`/`homepage`/`bugs` 与中英 README 的安装地址全部改为 `https://github.com/morning-start/dsh-deepseek-chat`；历史文档里的旧地址保留原样（属历史记录）。
 
+## 2026-12-12 版本号更正为 0.1.0（本人首次发布）
+
+用户澄清：**这是他的第一次发布**，之前的 0.2.x 属于前一任维护者，所以版本号回到 `0.1.0`。已作废前一步的 `0.3.0`（提交 `1a18a60`），`package.json` 现为 `0.1.0`，`lib/` 已重建（`Prebuilt distribution passed: dsh-deepseek-chat@0.1.0; 42 compiled files match source inputs`）。
+
+npm 现状（`npm view dsh-deepseek-chat versions` 实测）：已发布 `0.0.0-stage`、`0.1.9`–`0.1.23`、`0.2.3`–`0.2.33`，`latest=0.2.33`；**`0.1.0` 未被占用**，所以从 0.1.0 编号是可行的。但两点需要注意，都会在真正发布时挡路：
+
+1. **包名归属**：`dsh-deepseek-chat` 这个 npm 包仍属于前一任维护者。发布者必须是该包的 owner/maintainer，否则会被 E403 拒绝；若拿不到权限，只能改名（例如 `@morning-start/dsh-deepseek-chat`，该 scope 目前 404 未占用）。
+2. **latest 标签**：以默认 `latest` 发布 0.1.0 会把 `latest` 从 0.2.33 指回 0.1.0——更高的 0.2.x 还在，只是默认安装会拿到 0.1.0。若不想让消费者"降级"，发布时改用 `--tag next`，或在说明里写清安装要带版本号。
+
+验证：`pnpm typecheck`、`check:distribution`（42 文件，版本 0.1.0）、`check:website-export`（76 fixture + 37 断言）、`check-project` 12/12 均通过。未发布、未打 tag。
+
+## ~~2026-12-12 版本号升至 0.3.0（未发布）~~（已作废，见上）
+
 ## 2026-12-12 版本号升至 0.3.0（未发布）
 
 用户要求「更新到 0.3.0」。`package.json` 由 `0.2.33` 改为 `0.3.0`，`pnpm release:prepare` 重建 `lib/`（含 `lib/build-manifest.json` 的 version 与全部输入哈希），分发检查显示 `dsh-deepseek-chat@0.3.0; 42 compiled files match source inputs`。

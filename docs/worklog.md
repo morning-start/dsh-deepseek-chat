@@ -1588,3 +1588,6 @@ P1 交付后用户要求继续，按已拍板的「网页内复选框」形态�
 ### 2026-12-12 / 版本号升至 0.3.0（未发布）
 
 用户要求「更新到 0.3.0」。`package.json` 0.2.33 → 0.3.0，`pnpm release:prepare` 重建 `lib/`（build-manifest 的 version 与输入哈希同步），分发检查 `dsh-deepseek-chat@0.3.0; 42 compiled files match source inputs`。本版含：导出（整段/按轮次、Markdown/JSON、到工作区、入口拆分）、思考链区分导出（默认开、两态标记）、DSH 插件标准规范化（checks.json / market.json / release workflow / 包根图标 / locale 对齐 / 隐私清理）。验证：typecheck、check:distribution、check:website-export（76 fixture + 37 断言）、check-project 12/12、`dsh_plugin_release check` 11/11。未发布：npm latest 仍为 0.2.33，README 与 AGENTS 的已发布表述暂不改，发布 0.3.0 时再同步；未打 tag（推 v0.3.0 会触发 workflow 发布）。
+### 2026-12-12 / 版本号更正为 0.1.0（本人首次发布）
+
+用户澄清 0.2.x 属前一任维护者，这是他的第一次发布，故版本回到 0.1.0；此前的 0.3.0（提交 1a18a60）作废。`package.json` 0.1.0，`lib/` 重建后 `dsh-deepseek-chat@0.1.0; 42 compiled files match source inputs`。npm 实测：`dsh-deepseek-chat` 已有 0.0.0-stage、0.1.9–0.1.23、0.2.3–0.2.33（latest=0.2.33），`0.1.0` 未占用，编号可行；但包名仍属前一任维护者（需 owner 权限，否则 E403，改名可用 `@morning-start/dsh-deepseek-chat`），且以默认 latest 发 0.1.0 会把 latest 从 0.2.33 指回 0.1.0（可改用 --tag next）。验证：typecheck、check:distribution、check:website-export（76+37）、check-project 12/12。未发布、未打 tag。
