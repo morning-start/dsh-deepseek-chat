@@ -15,7 +15,7 @@
 ## Plan
 
 - [x] 1. 门禁：接线扫描（`exportReasoning` 五层）、allowlist、`UNWIRED_BUDGET` ratchet、提示码闭集校验 —— `scripts/check-website-export.mjs` | check: 删一处字段或一个词条 → 退出码非 0；恢复为 0
-- [ ] 2. guest 采集与分离：读 `.ds-think-content`、正文显式剔除、JSON `assistant.reasoning`、Markdown 折叠段 —— `src/website-export.ts`、`tests/browser/website-export.fixture.js` | deps: 1 | check: fixture 四例（有/无/混合/折叠）+ 负向断言「正文不含思考文本」
+- [x] 2. guest 采集与分离：读 `.ds-think-content`、正文显式剔除、JSON `assistant.reasoning`、Markdown 折叠段 —— `src/website-export.ts`、`tests/browser/website-export.fixture.js` | deps: 1 | check: fixture 四例（有/无/混合/折叠）+ 负向断言「正文不含思考文本」
 - [ ] 3. 开关 `exportReasoning`（默认关）贯通 schema / 默认值与校验 / client / 设置页 / web-surface —— 五个文件 | deps: 2 | check: 关态输出逐字不变；开态字段出现；ratchet 降到 0
 - [ ] 4. 标记与降级：`features.reasoning`、Markdown 文件头、think 缺失降级与提示码 —— `src/website-export.ts`、`src/web-surface.tsx`、`locale/*` | deps: 3 | check: M1 两条 Given + 中英词条 + 闭集绿
 - [ ] 5. 工作区一致性与文档：工作区 fixture 断言 + README×2 + requirements + design §11 + handoff + worklog | deps: 4 | check: 工作区载荷含 `features`；全量门禁绿
@@ -29,4 +29,13 @@
 - Decided: 加两段守卫——① `WIRING` 五层扫描（preferences-schema / preferences / client / ui / web-surface）+ 空 allowlist + `UNWIRED_BUDGET` ratchet，当前真实欠账 5，先允许红着脸绿，随实现降到 0；② 提示码闭集：union ↔ `case 'code': return t('文本')` ↔ `locale/zh-CN.json` 与 `en.json` 的键，三处必须齐。
 - Did: 重写 `scripts/check-website-export.mjs`，加入上述两段与 allowlist 注释；断言数 28 → 30。
 - Evidence: `node artifacts/prove-gate.mjs` —— `budget 5 -> 4: exit=1`（并列出 5 个未接线层）、恢复后 `exit=0`；删掉 zh 的一条词条 `exit=1`（点名「每个失败码都要有 case 与两份词条」）、恢复后 `exit=0`；`restored byte-identical: true`。
+- Outcome: done
+## 2. guest 采集与分离：读思考、剔正文、JSON reasoning、Markdown 折叠段
+
+- Saw: 采集只取 `.ds-assistant-message-main-content`（`:268`）；渲染层对容器里的一切照单全收（`:354`）。fixture 里没有任何思考块形状，`collect` 也不传第七个参数。
+- Decided: ① 思考块按"消息内 `.ds-think-content`"定位（无论在正文容器内还是外都能找到），正文遍历把同一类加入 `skipClass` 显式剔除；② `collectWebsiteExport` 增加第 9 个参数 `reasoning`，关时输出与今天一致、不新增任何字段；③ JSON 在开启时给 `assistant.reasoning`（无思考为 `null`），Markdown 在「助手」标题后、答案之前输出 `<details><summary>思考过程</summary>` 折叠段。
+- Did: 改 `src/website-export.ts`（skipClass、签名、harvest 记录 `think`、Turn 结构、readTurn、JSON 映射、Markdown 段落、脚本末尾参数）；fixture 新增 8 条用例（开关关/开、嵌套在正文内、无思考、关态一致性）并在 `collect` 里透传 `reasoning`；check 脚本补 3 条源码断言。
+- Evidence: `node scripts/check-website-export.mjs` → `passed=True cases=72/72 assertions=33`，exit 0；负向断言「答案段不含思考文本」在开关关/开、嵌套三种形状下都成立。
+- Dead end（已修）: 首轮把 `ds-think-content` 加进 `skipClass` 后，`plainText` 对被读的思考节点本身也跳过，导致 `reasoning` 恒为空、4 条用例红。修法：`plainText` 从 root 的子节点开始遍历（root 自身的类仍参与正文剔除，但不再阻止"直接读它"）。
+- 偏差记录: 设计里的判据 1「关态逐字等于改动前」在"思考块嵌在正文容器内"这一形状下会不成立——那种形状下今天的导出本来就把思考混在答案里，剔除属于**修正**而非行为保持。故判据 1 精确化为：关态**不新增**思考、且同一份文档"页面有无思考块"时输出一致（fixture 已断言）。
 - Outcome: done

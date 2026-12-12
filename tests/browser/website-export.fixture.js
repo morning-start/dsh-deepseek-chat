@@ -15,7 +15,7 @@ const check = (name, passed) => results.push({ name, passed: Boolean(passed) })
 const ORIGIN = 'https://chat.deepseek.com'
 const ITEM = 60
 
-const assistant = index => `<div class="ds-assistant-message-main-content">`
+const assistantBody = index => `<div class="ds-assistant-message-main-content">`
   + `<h2>小标题${index}</h2>`
   + `<p>正文<strong>加粗</strong>与<code>行内代码</code>，还有<a href="https://example.com/doc">链接</a>。</p>`
   + `<ul><li>列表项一</li><li>列表项二</li></ul>`
@@ -25,14 +25,22 @@ const assistant = index => `<div class="ds-assistant-message-main-content">`
   + `<table><thead><tr><th>键</th><th>值</th></tr></thead><tbody><tr><td>a</td><td>${index}</td></tr></tbody></table>`
   + `<div class="ds-markdown-math">E = mc^2</div>`
   + `</div>`
+
+/** The site renders reasoning in its own block; it may sit beside the answer or inside it. */
+const thinkBlock = text => `<div class="ds-think-content"><p>${text}</p></div>`
+const assistant = (index, think = null) => think === null ? assistantBody(index)
+  : think.where === 'inside'
+    ? assistantBody(index).replace('<div class="ds-assistant-message-main-content">',
+      `<div class="ds-assistant-message-main-content">${thinkBlock(think.text)}`)
+    : `${thinkBlock(think.text)}${assistantBody(index)}`
 const user = index => `<div class="ds-collapsible-text"><span>用户第${index}轮的问题</span>`
   + `<button type="button" class="ds-collapsible-text-toggle-button">展开</button></div>`
 
-const shape = (turns, { unmapped = false } = {}) => {
+const shape = (turns, { unmapped = false, think = null } = {}) => {
   const messages = []
   for (let index = 1; index <= turns; index++) {
     messages.push({ html: user(index) })
-    messages.push({ html: unmapped && index === 1 ? '<div class="ds-unknown">?</div>' : assistant(index) })
+    messages.push({ html: unmapped && index === 1 ? '<div class="ds-unknown">?</div>' : assistant(index, index === 1 ? think : null) })
   }
   return messages
 }
@@ -78,7 +86,7 @@ const mount = (messages, { height = 300, extra = '', all = false, grow = false, 
 }
 
 const collect = async (format, title, options = {}) => {
-  const script = websiteExportScript(format, title, options.maxBytes, options.maxTurns, options.budgetMs ?? 4000, options.selection === true)
+  const script = websiteExportScript(format, title, options.maxBytes, options.maxTurns, options.budgetMs ?? 4000, options.selection === true, options.reasoning === true)
   return parseWebsiteExport(await eval(script))
 }
 const installSelection = (language = 'zh') => {
@@ -265,7 +273,47 @@ const run = async () => {
     && parseWebsiteExportSelection({ ok: true, visible: 1, selected: [1] }) === null
     && parseWebsiteExportSelection(null) === null)
 
-  return { passed: results.every(item => item.passed), expectedCases: 64, actualCases: results.length, results,
+
+  // ---- reasoning (thinking chain) ----
+  const thinkText = '先核对该轮是否有工具调用，再给结论。'
+  mount(shape(2, { think: { where: 'sibling', text: thinkText } }))
+  const offMarkdown = await collect('markdown', '测试会话')
+  const offJson = await collect('json', '测试会话')
+  const offPayload = offJson && offJson.kind === 'file' ? JSON.parse(offJson.text) : null
+  check('with the switch off the payload carries no reasoning field', Boolean(offPayload && offPayload.turns[0].assistant.reasoning === undefined))
+  check('with the switch off the reasoning never reaches the answer', Boolean(offMarkdown && offMarkdown.kind === 'file'
+    && !offMarkdown.text.includes(thinkText) && !offMarkdown.text.includes('<details>')))
+
+  const onMarkdown = await collect('markdown', '测试会话', { reasoning: true })
+  const onJson = await collect('json', '测试会话', { reasoning: true })
+  const onPayload = onJson && onJson.kind === 'file' ? JSON.parse(onJson.text) : null
+  check('with the switch on the reasoning is captured separately', Boolean(onPayload && onPayload.turns[0].assistant.reasoning === thinkText))
+  const answerOnly = onMarkdown && onMarkdown.kind === 'file' ? onMarkdown.text.replace(/<details>[\s\S]*?<\/details>/g, '') : ''
+  check('the reasoning sits in its own block, ahead of the answer',
+    Boolean(onMarkdown && onMarkdown.kind === 'file'
+      && onMarkdown.text.includes('<details><summary>思考过程</summary>')
+      && onMarkdown.text.indexOf('<details>') < onMarkdown.text.indexOf('## 小标题1')))
+  check('the answer body outside the block never contains the reasoning', Boolean(answerOnly && !answerOnly.includes(thinkText)))
+
+  mount(shape(2, { think: { where: 'inside', text: thinkText } }))
+  const insideJson = await collect('json', '测试会话', { reasoning: true })
+  const insidePayload = insideJson && insideJson.kind === 'file' ? JSON.parse(insideJson.text) : null
+  check('a reasoning block nested in the body is read and stripped',
+    Boolean(insidePayload && insidePayload.turns[0].assistant.reasoning === thinkText
+      && !insidePayload.turns[0].assistant.markdown.includes(thinkText)))
+
+  mount(shape(2))
+  const noThink = await collect('json', '测试会话', { reasoning: true })
+  const noThinkPayload = noThink && noThink.kind === 'file' ? JSON.parse(noThink.text) : null
+  check('a turn without reasoning reports null, not an empty string', Boolean(noThinkPayload && noThinkPayload.turns[0].assistant.reasoning === null))
+  const withoutThink = await collect('markdown', '测试会话')
+  // The export time is the one field that legitimately differs between two runs.
+  const stamp = text => text.replace(/^> 导出时间：.*$/m, '> 导出时间：<stamp>')
+  check('the default export is identical whether or not the page shows reasoning',
+    Boolean(offMarkdown && offMarkdown.kind === 'file' && withoutThink && withoutThink.kind === 'file'
+      && stamp(offMarkdown.text) === stamp(withoutThink.text)))
+
+  return { passed: results.every(item => item.passed), expectedCases: 72, actualCases: results.length, results,
     source: 'production export module with a synthetic virtualised transcript; no DSH, website or real conversation' }
 }
 

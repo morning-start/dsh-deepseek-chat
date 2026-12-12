@@ -102,7 +102,7 @@ export function parseWebsiteExportFile(value: unknown): WebsiteExportFile | null
  * and any ambiguity fails closed instead of guessing a transcript.
  */
 export function collectWebsiteExport(doc: Document, origin: string, format: string, title: string,
-  maxBytes: number, maxTurns: number, budgetMs: number, selectionOnly: boolean): Promise<unknown> {
+  maxBytes: number, maxTurns: number, budgetMs: number, selectionOnly: boolean, reasoning: boolean): Promise<unknown> {
   return (async () => {
     const failed = (reason: string, detail?: string) => ({ kind: 'failed', reason, ...(detail ? { detail } : {}) })
     try {
@@ -121,7 +121,7 @@ export function collectWebsiteExport(doc: Document, origin: string, format: stri
         const style = view.getComputedStyle(node)
         return rect.width > 0 && rect.height > 0 && style.display !== 'none' && style.visibility !== 'hidden'
       }
-      const skipClass = new Set(['ds-icon', 'md-code-block-action', 'md-code-block-infostring', 'md-code-block-banner',
+      const skipClass = new Set(['ds-icon', 'ds-think-content', 'md-code-block-action', 'md-code-block-infostring', 'md-code-block-banner',
         'md-code-block-banner-wrap', 'md-markdown-code-copy-button', 'ds-collapsible-text-toggle-button',
         'ds-markdown-code-copy-button'])
       const skipTag = new Set(['BUTTON', 'SVG', 'SCRIPT', 'STYLE', 'INPUT', 'TEXTAREA', 'SELECT', 'TEMPLATE', 'NOSCRIPT', 'IFRAME'])
@@ -144,7 +144,9 @@ export function collectWebsiteExport(doc: Document, origin: string, format: stri
           for (const child of element.childNodes) walk(child)
           if (block) out = lineBreak(out)
         }
-        walk(root)
+        // Start below the root: the reasoning block's own class is skipped inside the
+        // answer walk, but this function must still be able to read it directly.
+        for (const child of root.childNodes) walk(child)
         return out.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim()
       }
       const codeLanguage = (block: Element) => (block.querySelector('.md-code-block-infostring')?.textContent ?? '').trim()
@@ -256,7 +258,7 @@ export function collectWebsiteExport(doc: Document, origin: string, format: stri
       // A single nested keyed node is not a list: the siblings must share it.
       if (keyed.filter(node => node.parentElement === container).length < Math.min(2, keyed.length)) return structure()
       const list = (container.closest('div.ds-virtual-list') ?? container.parentElement ?? container) as HTMLElement
-      const entries = new Map<string, { role: 'user' | 'assistant'; node: Element }>()
+      const entries = new Map<string, { role: 'user' | 'assistant'; node: Element; think?: Element | null }>()
       const order: string[] = []
       let structureOk = true
       const harvest = () => {
@@ -266,7 +268,12 @@ export function collectWebsiteExport(doc: Document, origin: string, format: stri
           const message = item.classList.contains('ds-message') ? item : item.querySelector('.ds-message')
           if (!message) { structureOk = false; continue }
           const assistant = message.querySelector('.ds-assistant-message-main-content')
-          if (assistant) { entries.set(key, { role: 'assistant', node: assistant }); order.push(key); continue }
+          if (assistant) {
+            // The reasoning block is read beside the body, never out of it: the body
+            // walk skips the same class so a nested block cannot leak into the answer.
+            entries.set(key, { role: 'assistant', node: assistant, think: message.querySelector('.ds-think-content') })
+            order.push(key); continue
+          }
           const user = message.querySelector('.ds-collapsible-text')
           if (user) { entries.set(key, { role: 'user', node: user }); order.push(key); continue }
           structureOk = false
@@ -324,7 +331,7 @@ export function collectWebsiteExport(doc: Document, origin: string, format: stri
       }
       if (!structureOk) return structure()
       if (order.length === 0) return structure(container.querySelector('.ds-message') ? 'structure' : 'no-messages')
-      type Turn = { key: string; user: Element | null; assistants: Element[] }
+      type Turn = { key: string; user: Element | null; assistants: { node: Element; think: Element | null }[] }
       const turns: Turn[] = []
       for (const key of order) {
         const entry = entries.get(key)
@@ -332,7 +339,7 @@ export function collectWebsiteExport(doc: Document, origin: string, format: stri
         if (entry.role === 'user') turns.push({ key, user: entry.node, assistants: [] })
         else {
           if (turns.length === 0) return structure()
-          turns[turns.length - 1].assistants.push(entry.node)
+          turns[turns.length - 1].assistants.push({ node: entry.node, think: entry.think ?? null })
         }
       }
       if (turns.length === 0) return structure('no-messages')
@@ -351,8 +358,11 @@ export function collectWebsiteExport(doc: Document, origin: string, format: stri
       const conversationTitle = title.trim() || 'DeepSeek Chat'
       const readTurn = (turn: Turn, index: number) => {
         const user = turn.user ? plainText(turn.user) : ''
-        const assistant = turn.assistants.map(node => render(node)).filter(Boolean).join('\n\n')
-        return { index, user, assistant }
+        const assistant = turn.assistants.map(entry => render(entry.node)).filter(Boolean).join('\n\n')
+        const reasoningText = reasoning
+          ? turn.assistants.map(entry => entry.think ? plainText(entry.think) : '').filter(Boolean).join('\n\n')
+          : ''
+        return { index, user, assistant, reasoning: reasoningText }
       }
       const readTurns = picked.map((turn, index) => readTurn(turn, index + 1))
       let text: string
@@ -361,7 +371,10 @@ export function collectWebsiteExport(doc: Document, origin: string, format: stri
           schema: 'dsh-chat-export/v1',
           conversation: { title: conversationTitle, url: view.location.href, exportedAt: new Date().toISOString() },
           scope: selectionOnly ? { kind: 'selected', turns: readTurns.length, total } : { kind: 'all', turns: readTurns.length },
-          turns: readTurns.map(turn => ({ index: turn.index, user: { text: turn.user }, assistant: turn.assistant ? { markdown: turn.assistant } : null })),
+          turns: readTurns.map(turn => ({
+            index: turn.index, user: { text: turn.user },
+            assistant: turn.assistant ? { markdown: turn.assistant, ...(reasoning ? { reasoning: turn.reasoning || null } : {}) } : null,
+          })),
         }, null, 2)
       } else {
         const parts = [`# ${conversationTitle}`, '',
@@ -370,7 +383,11 @@ export function collectWebsiteExport(doc: Document, origin: string, format: stri
           `> 范围：${selectionOnly ? `选中轮次（${readTurns.length}/${total}）` : `整段（${total} 轮）`}`, '']
         for (const turn of readTurns) {
           parts.push('## 用户', '', turn.user || '（无文字内容）', '')
-          if (turn.assistant) parts.push('## 助手', '', turn.assistant, '')
+          if (!turn.assistant) continue
+          parts.push('## 助手', '')
+          // The reasoning lives in its own collapsible block; the answer follows it.
+          if (reasoning && turn.reasoning) parts.push('<details><summary>思考过程</summary>', '', turn.reasoning, '', '</details>', '')
+          parts.push(turn.assistant, '')
         }
         text = `${parts.join('\n').trim()}\n`
       }
@@ -392,6 +409,6 @@ export function collectWebsiteExport(doc: Document, origin: string, format: stri
 
 export function websiteExportScript(format: WebsiteExportFormat, title: string,
   maxBytes = WEBSITE_EXPORT_MAX_BYTES, maxTurns = WEBSITE_EXPORT_MAX_TURNS, budgetMs = WEBSITE_EXPORT_BUDGET_MS,
-  selectionOnly = false): string {
-  return `(${collectWebsiteExport.toString()})(document,location.origin,${JSON.stringify(format)},${JSON.stringify(title)},${maxBytes},${maxTurns},${budgetMs},${selectionOnly ? 'true' : 'false'})`
+  selectionOnly = false, reasoning = false): string {
+  return `(${collectWebsiteExport.toString()})(document,location.origin,${JSON.stringify(format)},${JSON.stringify(title)},${maxBytes},${maxTurns},${budgetMs},${selectionOnly ? 'true' : 'false'},${reasoning ? 'true' : 'false'})`
 }

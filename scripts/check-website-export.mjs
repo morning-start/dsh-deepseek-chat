@@ -102,6 +102,13 @@ assert('recognition is anchored on keyed items, not wrapper classes',
   /keyed\[0\]\.parentElement/.test(exporter) && !/lists\.filter\(list => list\.querySelector\('div\.ds-virtual-list-items'\)/.test(exporter))
 assert('failure fingerprints carry counts only',
   /struct list \$\{doc\.querySelectorAll\('div\.ds-virtual-list'\)\.length\}/.test(exporter))
+assert('the reasoning block is read beside the answer and skipped inside it',
+  /skipClass = new Set\(\[[^\]]*'ds-think-content'/.test(exporter)
+  && /querySelector\('\.ds-think-content'\)/.test(exporter))
+assert('reasoning is a separate JSON field that only appears when asked for',
+  /reasoning \? \{ reasoning: turn\.reasoning \|\| null \}/.test(exporter))
+assert('markdown keeps the reasoning in its own collapsible block',
+  exporter.includes('<details><summary>思考过程</summary>'))
 assert('role ambiguity fails closed', exporter.includes("failed('structure')") && exporter.includes("failed('too-large')"))
 assert('the export module never touches storage, cookies or the network',
   !/document\.cookie|localStorage|sessionStorage|indexedDB|\bfetch\(/.test(exporter))
