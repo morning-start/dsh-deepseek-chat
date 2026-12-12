@@ -17,6 +17,10 @@ export type WebsiteExport = {
     readonly format: WebsiteExportFormat;
     readonly text: string;
     readonly turns: number;
+    /** Only present when the export asked for reasoning. */
+    readonly features?: {
+        readonly reasoning: 'included' | 'none' | 'unrecognized';
+    };
 } | {
     readonly kind: 'failed';
     readonly reason: WebsiteExportReason;
@@ -41,5 +45,5 @@ export declare function parseWebsiteExportFile(value: unknown): WebsiteExportFil
  * hooks decide the role of a message, the virtual list is walked to its ends,
  * and any ambiguity fails closed instead of guessing a transcript.
  */
-export declare function collectWebsiteExport(doc: Document, origin: string, format: string, title: string, maxBytes: number, maxTurns: number, budgetMs: number, selectionOnly: boolean): Promise<unknown>;
-export declare function websiteExportScript(format: WebsiteExportFormat, title: string, maxBytes?: number, maxTurns?: number, budgetMs?: number, selectionOnly?: boolean): string;
+export declare function collectWebsiteExport(doc: Document, origin: string, format: string, title: string, maxBytes: number, maxTurns: number, budgetMs: number, selectionOnly: boolean, reasoning: boolean): Promise<unknown>;
+export declare function websiteExportScript(format: WebsiteExportFormat, title: string, maxBytes?: number, maxTurns?: number, budgetMs?: number, selectionOnly?: boolean, reasoning?: boolean): string;

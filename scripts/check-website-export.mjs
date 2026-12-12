@@ -113,6 +113,7 @@ assert('the settings page offers the reasoning switch', ui.includes("setSwitchPr
 assert('the file states whether reasoning is included', exporter.includes('features: { reasoning: reasoningState }') && exporter.includes('含思考过程'))
 assert('a degraded reasoning export still saves and warns', surface.includes("result.features?.reasoning === 'unrecognized'"))
 
+assert('the workspace target receives the same payload as the save dialog', /saveWebsiteExportToWorkspace\(file, workspace\)/.test(surface))
 assert('role ambiguity fails closed', exporter.includes("failed('structure')") && exporter.includes("failed('too-large')"))
 assert('the export module never touches storage, cookies or the network',
   !/document\.cookie|localStorage|sessionStorage|indexedDB|\bfetch\(/.test(exporter))

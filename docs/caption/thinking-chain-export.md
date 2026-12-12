@@ -18,7 +18,7 @@
 - [x] 2. guest 采集与分离：读 `.ds-think-content`、正文显式剔除、JSON `assistant.reasoning`、Markdown 折叠段 —— `src/website-export.ts`、`tests/browser/website-export.fixture.js` | deps: 1 | check: fixture 四例（有/无/混合/折叠）+ 负向断言「正文不含思考文本」
 - [x] 3. 开关 `exportReasoning`（默认关）贯通 schema / 默认值与校验 / client / 设置页 / web-surface —— 五个文件 | deps: 2 | check: 关态输出逐字不变；开态字段出现；ratchet 降到 0
 - [x] 4. 标记与降级：`features.reasoning`、Markdown 文件头、think 缺失降级与提示码 —— `src/website-export.ts`、`src/web-surface.tsx`、`locale/*` | deps: 3 | check: M1 两条 Given + 中英词条 + 闭集绿
-- [ ] 5. 工作区一致性与文档：工作区 fixture 断言 + README×2 + requirements + design §11 + handoff + worklog | deps: 4 | check: 工作区载荷含 `features`；全量门禁绿
+- [x] 5. 工作区一致性与文档：工作区 fixture 断言 + README×2 + requirements + design §11 + handoff + worklog | deps: 4 | check: 工作区载荷含 `features`；全量门禁绿
 
 ## Dispatch
 
@@ -53,4 +53,11 @@
 - Decided: 三值状态 `included | none | unrecognized`——"要求了思考且读到"、"页面有思考钩子但这几轮没有"、"钩子都不见了（站点改版）"。① JSON 顶层 `features.reasoning`；② Markdown 头部 `> 含思考过程：是 / 否 / 未识别（站点结构未识别）`；③ **开关关闭时完全不写标记**，保住"关态输出等于改动前"；④ `unrecognized` 仍然导出成功，宿主给非阻断提示 `export-reasoning-unrecognized`；正文容器缺失才继续整份失败。
 - Did: `src/website-export.ts`（状态计算、JSON `features`、Markdown 头部、结果对象带 `features`、`parseWebsiteExport` 校验三值枚举）；`src/web-surface.tsx`（保存前报降级提示 + 新提示文案）；`src/ui.tsx`（提示码入联合类型）；两份 locale 补词条；fixture 4 例、check 2 条断言。
 - Evidence: `node scripts/check-website-export.mjs` → `passed=True cases=76/76 assertions=37`，exit 0；其中 `a page without the reasoning hook degrades instead of failing` 与 `a page that has the hook but no reasoning in these turns says no` 分别锁定两条降级分支；提示码闭集仍为绿（20→21 个码）。
+- Outcome: done
+## 5. 工作区一致性与文档
+
+- Saw: 工作区导出与保存对话框走同一个 `file` 对象，但没有断言固定这一点；README/requirements 仍写着「思考过程暂不导出」，设计文档 §7.1 与 §12 也停在旧口径。
+- Decided: ① 加一条源码断言固定「工作区拿到的是同一个载荷」；② README 中英补开关、折叠段/字段、标记与降级三件事；③ requirements 增「思考过程」与「降级」两条；④ 设计文档把 §7.1 的「默认不导出」改成开关口径、§12 的待定项标记为已决定，并新增 §11.4 落点表。
+- Did: `scripts/check-website-export.mjs` +1 断言；`README.md`、`README.en.md`、`docs/requirements.md`、`docs/chat-export-design.md`、`docs/handoff.md`、`docs/worklog.md` 更新；`lib/` 按新 locale 重建。
+- Evidence: `pnpm typecheck` 通过；`pnpm release:prepare` → `Prebuilt distribution passed: dsh-deepseek-chat@0.2.33; 42 compiled files match source inputs`；`node scripts/check-website-export.mjs` → `passed=True cases=76/76 assertions=38`，exit 0。
 - Outcome: done

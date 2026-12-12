@@ -12,6 +12,8 @@ export interface SwitchPreferences {
     readonly shortcutEnabled: boolean;
     readonly shortcutChat: string;
     readonly shortcutHarness: string;
+    /** Export the model's reasoning beside the answer; off by default. */
+    readonly exportReasoning: boolean;
 }
 export declare const DEFAULT_SWITCH_PREFERENCES: SwitchPreferences;
 /** One write to the switch preferences: labels keep their width limit, while

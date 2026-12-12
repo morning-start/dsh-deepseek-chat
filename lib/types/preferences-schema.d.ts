@@ -10,6 +10,7 @@ export declare const SwitchPreferencesConfig: schema<Schemastery.ObjectS<NoInfer
     shortcutEnabled: schema<boolean, boolean, "volatile-defined">;
     shortcutChat: schema<string, string, "volatile-defined">;
     shortcutHarness: schema<string, string, "volatile-defined">;
+    exportReasoning: schema<boolean, boolean, "volatile-defined">;
 }>>, Schemastery.ObjectT<NoInfer<{
     switchStyle: schema<"text" | "icon", "text" | "icon", "volatile-defined">;
     switchOrder: schema<"chat-first" | "harness-first", "chat-first" | "harness-first", "volatile-defined">;
@@ -20,4 +21,5 @@ export declare const SwitchPreferencesConfig: schema<Schemastery.ObjectS<NoInfer
     shortcutEnabled: schema<boolean, boolean, "volatile-defined">;
     shortcutChat: schema<string, string, "volatile-defined">;
     shortcutHarness: schema<string, string, "volatile-defined">;
+    exportReasoning: schema<boolean, boolean, "volatile-defined">;
 }>>, "plain">;

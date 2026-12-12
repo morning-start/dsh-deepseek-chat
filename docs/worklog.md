@@ -1570,3 +1570,14 @@ P1 交付后用户要求继续，按已拍板的「网页内复选框」形态�
 未跑：`pnpm check:git-install` 需要 `DSH_CHAT_INSTALL_PNPM` 指向 pnpm 的 JS 入口，本机只有 `pnpm.exe` 垫片，Node 把它当 JS 解析会报 SyntaxError，因此未验；图标改动由 `check:distribution` 与 `rehearse` 覆盖。`check-sidebar-rows` 的 32px、`check-shortcut-capture` 的空节点仍是既有环境问题。
 
 验证：typecheck、`release:prepare` + `check:distribution`（42 编译文件）、`check:website-export`（64 fixture + 28 断言）、沙盒加载均通过。未提交、未推送、未发布。
+### 2026-12-12 / 未发布：思考链单独区分导出
+
+用户问「思考链有单独区分吗」，先出设计（`docs/design/01–03`），批准后按 caption 循环逐批实现，每批一门禁一条提交。
+
+- `exportReasoning` 偏好（默认关，Chat 设置开关）贯通四层，guest 脚本第 9 参数控制采集；
+- 思考块按"消息内 `.ds-think-content`"定位，正文遍历 `skipClass` 显式剔除（含"嵌在正文容器内"的形状）；`plainText` 从 root 子节点起遍历，修掉"剔除后连自己都读不到"的 bug；
+- 开启时 JSON `assistant.reasoning` + 顶层 `features.reasoning`（三值），Markdown `<details>` 折叠段 + 文件头三值标记；关闭时不写任何标记，输出与改动前一致；
+- 站点改版（钩子消失）降级为 `unrecognized`：导出成功并提示一次；正文不可读仍整份失败；
+- 门禁新增两道守卫并证明可红：接线扫描（四层、预算 0）与提示码闭集（联合类型 ↔ case ↔ 中英词条）；fixture 76 项、源码断言 38 条。
+
+验证：typecheck、`release:prepare`（42 编译文件）、`check-website-export` 全绿；提交 `bbb719f`（门禁）、`40f0169`（采集与分离）、`6a5f1f5`（开关）、`624133f`（标记与降级）。未实机验证：真实站点上思考块位置/折叠/流式与降级提示的呈现。

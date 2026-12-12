@@ -13,6 +13,18 @@
 - **仍未通过（既有环境问题，与本次改动无关）**：`check-sidebar-rows` 的「row height matches the native 32px session row」（Windows 字体/几何）、`check-shortcut-capture` 的 `enter()` 空节点（在未改动的 HEAD 源码上同样失败）。
 - **已确认（2026-12-12）**：用户指定以 `morning-start` 为准。`package.json` 的 `repository`/`homepage`/`bugs` 与中英 README 的安装地址全部改为 `https://github.com/morning-start/dsh-deepseek-chat`；历史文档里的旧地址保留原样（属历史记录）。
 
+## 2026-12-12 未发布改动：思考链单独区分导出（caption 批次 0–4）
+
+用户问「思考链有单独区分吗」→ 设计（`docs/design/01–03`）→ 用户「开始完善」。按 caption 循环逐批落地，仓库门禁每批绿后提交。
+
+- **开关**：偏好 `exportReasoning`（默认 `false`，`parseSwitchPreferences` 只在 `=== true` 时为真），Chat 设置新增「导出思考过程」开关；`web-surface` 从快照读偏好并作为第 7 个参数传给 guest 脚本。
+- **采集与分离**：`skipClass` 加入 `ds-think-content`（正文显式剔除，覆盖"思考块嵌在正文容器内"的形状）；`plainText` 改为从 root 子节点起遍历，以便直接读被剔除的容器本身；思考按"消息内 `.ds-think-content`"定位，与正文容器位置无关。
+- **文件**：开启时 JSON 给 `assistant.reasoning`（无思考为 `null`）与顶层 `features.reasoning`（`included | none | unrecognized`），Markdown 在「助手」标题后、答案前输出 `<details><summary>思考过程</summary>`，文件头写 `> 含思考过程：是 / 否 / 未识别`；**关闭时完全不写标记**，输出与改动前一致（fixture 以"同一文档有无思考块"对照断言）。
+- **降级**：`unrecognized`（页面已无思考钩子）仍导出成功，并提示「本次导出未包含思考过程：站点结构未识别」；正文容器不可读才整份失败（原有 `structure` 路径不变）。
+- **门禁加了两道**：① 接线扫描——`exportReasoning` 必须出现在 preferences-schema / preferences / ui / web-surface 四层，allowlist 显式为空，`UNWIRED_BUDGET` ratchet 已降到 0；② 提示码闭集——`WebsiteNotice` 联合类型 ↔ `noticeText` 的 case ↔ 中英词条三处齐（现 21 个码）。两者都做过"红→绿"证明。
+- **验证**：`pnpm typecheck`、`pnpm release:prepare` + `check:distribution`（42 编译文件）、`node scripts/check-website-export.mjs`（**76 fixture + 38 源码断言**）全绿；逐批提交 `bbb719f`、`40f0169`、`6a5f1f5`、`624133f`。
+- **仍未实机验证**（设计里的未确认项）：真实页面上 `.ds-think-content` 与正文容器的内外关系、折叠态是否保留文字、思考是否流式追加、降级提示在真实界面上的呈现。沙盒只能验"装得上、加载不炸"（`dsh web` 没有官网登录与桌面 webview）。
+
 ## 2026-12-12 仓库标准化（按 DSH 插件标准）
 
 用户要求「按照 DSH 插件标准优化当前项目」。三道官方门禁现在全绿，未提交：
