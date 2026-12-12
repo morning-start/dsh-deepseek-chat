@@ -61,3 +61,21 @@
 - Did: `scripts/check-website-export.mjs` +1 断言；`README.md`、`README.en.md`、`docs/requirements.md`、`docs/chat-export-design.md`、`docs/handoff.md`、`docs/worklog.md` 更新；`lib/` 按新 locale 重建。
 - Evidence: `pnpm typecheck` 通过；`pnpm release:prepare` → `Prebuilt distribution passed: dsh-deepseek-chat@0.2.33; 42 compiled files match source inputs`；`node scripts/check-website-export.mjs` → `passed=True cases=76/76 assertions=38`，exit 0。
 - Outcome: done
+## 6. 收尾：判据核对与未验证项
+
+- Saw: 计划 5 项全绿；工作树干净；最近提交 `3d26aff`。
+- Decided: 逐条核对判据并把未验证项写清，不再开新批次。
+- Criteria（逐条）:
+  1. 开关关闭时输出与改动前一致 → fixture `the default export is identical whether or not the page shows reasoning`（时间戳归一化）通过，且关态不写任何标记；
+  2. 开态思考与正文分离 → `with the switch on the reasoning is captured separately`、`the answer body outside the block never contains the reasoning`、`a reasoning block nested in the body is read and stripped` 通过；
+  3. 文件标记 → `the file states that reasoning is included` 与关态「无标记」两条通过；
+  4. 降级 → `a page without the reasoning hook degrades instead of failing`（unrecognized）与 `a page that has the hook but no reasoning in these turns says no`（none）通过；正文不可读仍走既有 `structure` 失败用例；
+  5. 门禁全绿且守卫可红 → 接线扫描预算 5→4 红、恢复绿；删一条 zh 词条红、恢复绿（批 0 已记录）；
+  6. 工作区载荷一致 → `the workspace target receives the same payload as the save dialog` 断言通过。
+- Evidence: `pnpm typecheck` 通过；`pnpm release:prepare` → `42 compiled files match source inputs`；`node scripts/check-website-export.mjs` → `passed=True cases=76/76 assertions=38`，exit 0；`scripts/check-project.mjs` → `12 pass, 0 warn, 0 fail`。
+- Gate: 同上三条命令，最终一次为绿。
+- 未验证（不得当成已验）:
+  - 真实页面上 `.ds-think-content` 与正文容器的内外关系、折叠态是否保留文字、是否流式追加——需要一次只回计数的实机结构探针（设计 03 的未确认项 1–3）；
+  - 桌面端真实入口：设置页开关、导出后文件内容与降级提示的实际呈现——本环境无法驱动 DSH 桌面 webview，沙盒（`dsh web`）没有官网登录与 CHAT；
+  - 工作区写盘路径上的 reasoning 字段只做了"同一载荷"的结构断言，未在真实工作区落盘核对。
+- Outcome: done
