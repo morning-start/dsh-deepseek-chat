@@ -38,6 +38,10 @@ export type WebsiteCommand = { readonly type: 'snapshot'; readonly showOriginal:
   | { readonly type: 'conversation-action'; readonly href: string; readonly action: 'rename' | 'pin' | 'unpin' | 'share' | 'delete'; readonly title?: string }
   | { readonly type: 'settings-retry' }
   | { readonly type: 'logout' }
+  /** Handled by the guest owner; reads and returns text only for one explicit export. */
+  | { readonly type: 'export'; readonly format: import('./website-export.js').WebsiteExportFormat; readonly href?: string }
+  /** Opens the on-page turn picker; the picker reports its own export request. */
+  | { readonly type: 'export-select'; readonly href?: string }
   /** Handled by the guest owner; never a DOM-only snapshot. */
   | { readonly type: 'refresh'; readonly requestId: number; readonly authenticationRevision: number }
   | { readonly type: 'new' } | { readonly type: 'more' } | { readonly type: 'restore' }

@@ -13,3 +13,11 @@ output/playwright/
 *.log
 .codex/
 .aws/
+
+# Sandbox instances (machine-local index; data lives in the system temp dir)
+.dsh-sandbox.json
+
+# Local scratch output and packed candidates
+tmp/
+.debug/
+*.tgz

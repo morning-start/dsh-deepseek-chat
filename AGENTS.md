@@ -58,6 +58,8 @@
 - **版本号只在 npm 发布时按顺序递增**（第三段，如已发布 0.2.23 → 下次发布 0.2.24）；开发/候选阶段不因每次改动提升 `package.json` 版本；同一发布批次包含多个修复也只递增一次；纯分析/未发布改动不增号。
 - **npm 发布**必须：用户先确认成果 + 当轮明确发布指令。发布前同步中英 README 的发布版与安装示例、必要时更新兼容说明；流程为 `pnpm release:prepare` → 打包 → 用**临时** npm 配置网页登录并发布 → 校验 `latest`/公开 tarball 字节 → logout 并按绝对路径删除临时配置（不改 `~/.npmrc`）。历史发布记录见 worklog。
 - **Git 默认不动**：代码/文档修改先留在工作区，不自动 `git commit` 或 `git push`；只有用户明确要求“提交/推送”时才执行，把当时工作区的完整改动作为一个版本提交（或按用户指定范围），不 force、不建 tag。未提交改动跨轮次保留，不得擅自清理或提交。
+- **换行与忽略（2026-12 规范化）**：仓库根有 `.gitattributes`（`* text=auto eol=lf`，图片/压缩包标 `binary`），源码与产物统一 **LF**，本仓库另设 `core.autocrlf=false`。源码断言类检查用 `\n` 匹配，CRLF 检出会让它们误报（曾使 `check-website-bootstrap` 在 Windows 上失败）。`artifacts/`、`.dsh-sandbox.json`（沙盒索引，机器本地）、`tmp/`、`.debug/`、`*.tgz` 不入库。
+- **若 `git status` 出现整仓“已修改”但 `git diff` 为空**：这是索引里残留了 CRLF 时代的 stat（size 与实际不符），不是真改动。用 `git read-tree HEAD` 重建索引 stat 即可（不动工作区）。
 - 发布授权不自动延续；后续修复从新版本号开始，不覆盖已发布版本。
 
 ## 兼容与官方依据

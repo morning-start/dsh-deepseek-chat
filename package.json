@@ -65,6 +65,7 @@
     "package:plugin": "pnpm release:prepare && pnpm pack --pack-destination ./artifacts",
     "check:website-links": "node ./scripts/check-website-links.mjs",
     "check:website-downloads": "node ./scripts/check-website-downloads-browser.mjs",
+    "check:website-export": "node ./scripts/check-website-export.mjs",
     "check:brand-notice": "node ./scripts/check-brand-notice.mjs",
     "check:switcher-alignment": "node ./scripts/check-switcher-alignment.mjs",
     "check:sidebar-rows": "node ./scripts/check-sidebar-rows.mjs",

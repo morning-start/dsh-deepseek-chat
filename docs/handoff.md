@@ -2,6 +2,36 @@
 
 > 本文件只记录**当前**状态与最近一轮工作；历史候选细节见 [handoff-archive](handoff-archive.md)，按阶段的工作记录见 [worklog](worklog.md)，需求/架构/路线见 [requirements](requirements.md)、[architecture](architecture.md)、[roadmap](roadmap.md)。
 
+## 2026-12-12 仓库规范化：换行、忽略与索引
+
+用户要求「先规范一下 git 的配置，把不该提交的先忽略掉」。三项：
+
+- **换行**：新增 [.gitattributes](../.gitattributes)（`* text=auto eol=lf`，png/webp/jpg/ico/gif/tgz/zip/woff 标 `binary`），源码与产物统一 LF；本仓库另设 `core.autocrlf=false`（系统级 gitconfig 是 `autocrlf=true`）。一次性把 **137 个跟踪文件**由 CRLF 转 LF（二进制按 NUL 跳过 6 个）。**收益**：`check-website-bootstrap` 的 `\n` 源码断言在这台 Windows 上由失败转为通过（此前被记为环境问题）。
+- **忽略**：`.gitignore` 增加 `.dsh-sandbox.json`（沙盒索引，机器本地）、`tmp/`、`.debug/`、`*.tgz`；`artifacts/` 原本已忽略。
+- **索引**：换行转换后 `git status` 出现 186 个「已修改」，而 `git diff` 只有 22 个——根因是索引里残留 CRLF 时代的 stat（`AGENTS.md` 记 21553 字节，实际 21423）。`git update-index --refresh` / `git reset` 都不清，最后用 **`git read-tree HEAD`** 重建索引 stat 恢复正常。这条经验已写进 [AGENTS.md](../AGENTS.md) 的 Git 规则。
+- **产物**：`lib/` 按 LF 源重建（manifest 哈希重算），`pnpm release:prepare` + `check:distribution` 通过（41 文件）；`check-website-export` 64 项 + 20 项源码断言仍通过。
+- **仍未通过（既有环境问题，与本次改动无关）**：`check-sidebar-rows` 的「row height matches the native 32px session row」（Windows 字体/几何）、`check-shortcut-capture` 的 `enter()` 空节点（在未改动的 HEAD 源码上同样失败）。
+- **待用户确认**：`package.json` 的 `repository` 指向 `xingxingbk-git/dsh-deepseek-chat`，而远端 `origin` 是 `morning-start/dsh-deepseek-chat`。两者不一致，需确认哪个是权威地址后再改（会影响 npm 包元数据）。
+
+## 2026-12-12 未发布改动：CHAT 导出对话（P1 + P2 已实现，未实机验收，未发布）
+
+用户要求 CHAT 增加导出：单会话直接导出、会话内按轮次批量导出，格式 Markdown / JSON。**P1（整段导出）与 P2（网页内按轮次导出）均已实现并过门禁**；剩实机验收。未增版本号、未装 desktop、未提交/发布。
+
+- 已获授权放开「不读取聊天正文」，最小范围：仅显式点击导出时、只读当前会话、只在内存、直接交保存后即弃。已同步改写 [requirements](requirements.md) 现行总要求与中英 README 的承诺措辞。
+- 用户已拍板：入口＝侧栏标题行按钮 + 会话行「⋯」子菜单；轮次选择＝网页内消息旁复选框（已按此实现）。
+- 线上证据（匿名取得，存被忽略的 `artifacts/site-bundles/`）：`main.7fa3602dac.js`（1,687,741 bytes，SHA256 `D6DCFF31…C91E`）、`main.96f7a8fa3d.css`。稳定语义钩子 `div.ds-message`、`.ds-assistant-message-main-content`、`.ds-think-content`、`.ds-markdown*`、`.md-code-block`（语言在 `.md-code-block-infostring`）、`div.ds-virtual-list > div.ds-virtual-list-items`、`[data-virtual-list-item-key]`；站点 hash 类名（`._2be88ba`、`._57370c5`、`_8.Rq`）不用于识别。
+- 关键结论：消息列表**虚拟化**（`itemMinSize:60`/`itemEstimatedSize:140` + `offsetHeight` 缓存）→ 整段导出必须滚动采集、按 key 去重、结束恢复滚动位置；角色判据＝助手内容容器优先，其次 `.ds-collapsible-text`，都不满足即整次失败（`.ds-collapsible-text` 是否被复用到气泡之外仍需实机复核）。
+- 实现：`src/website-export.ts`（guest 采集 + Markdown/JSON + 严格解析/文件名 + `selectionOnly`）；`src/website-export-selection.ts`（网页内勾选覆盖层、浮动条、条目 key 记账、console 标记、严格解析）；`website-navigation.ts`（`export` / `export-select` 命令）；`web-surface.tsx`（`prepareExportPage` / `runWebsiteExport` / `runWebsiteExportSelection` / `exportBusy` 单次在途 / console 监听先判选择标记）；`client.ts`（`saveWebsiteExport` 二次校验 + `fileActions.save`）；`ui.tsx`（标题行导出菜单三选一 + 会话行子菜单 +「按轮次导出…」）；`locale/*`（12 条中英文案）。
+- 设计、格式、失败表与落点见 [chat-export-design.md](chat-export-design.md)（§11.1 / §11.2）。
+- 验证：`pnpm typecheck` 通过；`pnpm release:prepare` + `check:distribution` 通过（41 编译文件）；新增 `check:website-export`＝**52 项 fixture + 17 项源码断言全通过**；`tests/website-export.test.ts` **11 组通过**（`pnpm test` 全量基线在本机因宿主视觉 SDK 依赖缺失不可用，用 esbuild 单独打包运行）；downloads / presentation / header / brand / switcher / sidebar-022 / sidebar-scroll / compatibility / sdk / window-contracts / guest / links 通过。
+- **本机环境限制（非本轮回归，已在 pristine 源码上复现）**：本 Windows 检出为 CRLF，`check-website-bootstrap` 的 `\n` 源码断言与 CRLF 不匹配（已验证同一断言在 LF 化文本上全部命中，且 `git diff` 未触及该块）；`check-sidebar-rows` 单条「row height matches the native 32px session row」与 `check-shortcut-capture` 的 `enter()` 空节点在**未改动的 HEAD 源码**上同样失败（Windows 字体/几何差异）。`check-shell-ui-browser` 在本机需人工打开其打印的本地地址，脚本本身不自动退出，未纳入本轮门禁。
+- 待办：实机验收（真实账号会话整段/按轮次导出 MD·JSON、长对话滚动采集、勾选在真实站点上的位置与点击、结构变化时的失败关闭提示）；`lib/` 已随源码重建但未提交。
+- **实机问题（2026-12-12 用户反馈）**：桌面端用 `link:` 装本项目（profile 依赖 `link:E:/Workplace/.../dsh-deepseek-chat`，`lib/client.js` 含 `saveWebsiteExport`），点导出后提示「导出失败，请重试」。**没有可读记录**：`~/.dsh/logs` 只有 `mobile-plugin-update-*.log`，宿主不落盘渲染进程日志，CHAT guest 也开不了 DevTools。该消息是旧的笼统码，覆盖「脚本没执行/超时/载荷未过校验/保存失败」四种。本轮（未发布）修复与改进：① `websiteExportScript` 现在显式传入 `WEBSITE_EXPORT_MAX_BYTES / MAX_TURNS / BUDGET_MS`（此前 P2 调用传了 `undefined`，上限与预算实际失效）；② 失败按阶段分码——`export-not-ready`（页面未就绪，此前静默）、`export-timeout`（guest 预算超时或宿主 24s 期限）、`export-rejected`（载荷未过校验/结构不稳定）、`export-save-failed`（`fileActions` 缺失或保存被拒），保留 `export-failed` 表示脚本本身没跑起来；③ 导出脚本遇到「文档正在替换」类拒绝时自动重试一次（deadline 不重试）。验证：typecheck / release:prepare / distribution（41 文件）/ `check:website-export`（52 fixture + 18 源码断言）通过；新 bundle 在 `dsh web` 沙盒里加载无 console 错误。**结论待用户重开重试后按提示码定位。**
+- **超时根因修正（2026-12-12，未发布）**：用户追问「怎么会导出超时」。原实现**无条件**滚动，并且只有「`scrollTop + clientHeight ≥ scrollHeight`」一个终止条件；虚拟列表的 `scrollHeight` 会随渲染重新测量而增长（也可能伴随历史加载），于是永远算不到底 → 一直滚到 12s 预算耗尽 → `timeout`。修复：① **不再无条件滚**——先用几何证据判断「列表已全部挂载」（`spacerHeight === 0 && Σ子项高度 ≥ scroller.scrollHeight - 8`），成立就只读一遍；② 滚动容器改为**向上找真正 `overflow-y: auto/scroll` 且可滚动的祖先**，找不到才用列表自身；③ 终止条件改为「到底 / 滚不动 / 连续两次没有新条目 / 200 步 / 12s」任一；④ 步长 0.8 视口且不小于 160px；⑤ 超时/结构不稳定时返回**无内容的测量行**（`time time…` / `struct list…` 两种固定形状），宿主以 `websiteNoticeDetail` 显示在提示括号里，`parseWebsiteExport` 用固定正则严格校验。新增 fixture：全挂载列表不滚也能导全、自增长列表不会超时、预算耗尽返回带测量行的 timeout、测量行不含内容。
+- **结构识别修正（2026-12-12，未发布）**：用户重开后提示变为「当前页面结构未识别」。原识别器的第一个前提是「页面里存在 `div.ds-virtual-list > div.ds-virtual-list-items`，且其下有 `.ds-message`」——**外层包裹类名被站点改掉就整页判为未识别**，而消息项本身的结构其实是稳定的。修复：① 识别锚点改为「**带 `[data-virtual-list-item-key]` 且内含 `.ds-message` 的条目**」，容器取其父节点（要求至少 2 个 keyed 条目共享该父节点，避免把单个嵌套节点当列表），外层包裹类名不再参与判断；② 选择模式的勾选层同步改成同一锚点；③ 失败时回传**只有计数的指纹** `struct list N items N msg N asst N user N keyed N`，宿主以提示括号显示，可一眼看出是外层类名、角色容器还是 key 属性没命中；④ 「有列表但没有消息」与「根本没有列表」分开：前者提示「当前没有可导出的对话」（`export-no-conversation`），后者才是结构未识别。新增 fixture：外层类名改名仍能导出、空会话报 `no-messages`、指纹只含计数、指纹解析接受/拒绝；fixture 增至 **64 项**、源码断言 20 项。typecheck / release:prepare / distribution（41 文件）通过；沙盒加载无 console 错误。
+- **沙盒验证（2026-12-12，`dsh web` 沙盒 `default`，端口 3100，profile `sb-default`）**：`dsh_sandbox create` 后 `link:` 安装，profile 的 `bundles` 含 `dsh-deepseek-chat`、无激活失败日志；页面加载后模式切换器正常渲染、无 console 错误（说明新模块与新图标导入在真实 DSH 客户端 bundle 里可加载）。**但 CHAT 在 web 沙盒里点进去会渲染面板随即回落到 HARNESS**（未改动的 `core/mode.ts` / panel 注册路径；插件自述仅支持桌面版），因此侧栏导出按钮与整个导出流程在 web 沙盒里不可达——**导出功能仍未实机验收**。沙盒保留可复用（`dsh_sandbox stop/start`），未删除。
+- 未做的验收：**没有实机截图/视觉复核**。`scripts/preview.mjs` 在本机无法构建（它只从已安装 primitives 里取 `FishLogo`/`BrandWordmark` region，启动即报缺少 `IconCloseFillRegular` 等图标导出，属既有问题、与本轮无关），因此标题行按钮与网页内覆盖层只经 `check-sidebar-rows`（真实 React/CSS + CDP 几何/Hover，55/56，唯一失败为上述既有行高项）、`check-website-export`（真实无头 Chrome 中的覆盖层交互）与源码断言验证。
+
 
 
 

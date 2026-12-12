@@ -1,0 +1,72 @@
+import { build } from 'esbuild'
+import { readFile } from 'node:fs/promises'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { runHeadlessFixture } from './run-headless-fixture.mjs'
+
+// Production export module driven by a synthetic virtualised transcript. Not an
+// Electron, DSH or live-site acceptance: the real page structure is only proven
+// by the hand-off checklist in docs/chat-export-design.md.
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const code = (await build({
+  absWorkingDir: root,
+  entryPoints: ['tests/browser/website-export.fixture.js'],
+  bundle: true,
+  write: false,
+  format: 'iife',
+  platform: 'browser',
+  target: 'chrome130',
+})).outputFiles[0].text
+const html = `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#fff}</style></head><body><script>${code.replaceAll('</script', '<\\/script')}</script></body></html>`
+const result = await runHeadlessFixture(html, { width: 1000, height: 700, timeout: 60_000 })
+
+// Source assertions: the pipeline is one explicit gesture, the transcript never
+// becomes UI state, and the recognizer names the hooks it fails closed on.
+const read = async file => (await readFile(path.join(root, 'src', file), 'utf8')).replace(/\r\n/g, '\n')
+const ui = await read('ui.tsx')
+const client = await read('client.ts')
+const surface = await read('web-surface.tsx')
+const exporter = await read('website-export.ts')
+const source = []
+const assert = (name, ok) => source.push({ name, passed: Boolean(ok) })
+const state = /export interface DshChatViewState \{([\s\S]*?)\n\}/.exec(ui)?.[1] ?? ''
+assert('the sidebar header exposes both export formats', ui.includes("'导出为 Markdown'") && ui.includes("'导出为 JSON'"))
+assert('a conversation row exports through its own menu entry', ui.includes("id:'export'") && ui.includes("'export-markdown'"))
+assert('the bridge only carries a save-ready export file', ui.includes('saveWebsiteExport(file: WebsiteExportFile): void'))
+assert('no transcript text is kept in the view state', state.length > 0 && !/exportText|exportBody|transcript/.test(state))
+assert('the client re-checks the file before the native saver', /saveWebsiteExport[\s\S]{0,400}parseWebsiteExportFile/.test(client))
+assert('the client saves through the official file actions', /saveWebsiteExport[\s\S]{0,900}fileActions\.save|actions\.save\(source/.test(client))
+assert('the guest is only read on the approved origin', /runWebsiteExport[\s\S]{0,600}approvedOrigin\(\)/.test(surface))
+assert('the export uses the dedicated bounded script', /websiteExportScript\(format, title,\s*WEBSITE_EXPORT_MAX_BYTES, WEBSITE_EXPORT_MAX_TURNS, WEBSITE_EXPORT_BUDGET_MS, selectionOnly\)/.test(surface))
+assert('failures are reported by stage, not as one vague code',
+  ['export-not-ready', 'export-timeout', 'export-rejected', 'export-save-failed']
+    .every(code => surface.includes(`'${code}'`) || client.includes(`'${code}'`)))
+assert('the turn picker is installed and disposed through its own script',
+  surface.includes("websiteExportSelectionScript('install'") && surface.includes("websiteExportSelectionScript('dispose')"))
+assert('the picker only exports through the parsed console marker',
+  /parseWebsiteExportSelectionMessage\(candidate\)[\s\S]{0,600}selection\.action === 'export'/.test(surface))
+assert('only one export runs at a time', /let exportBusy = false[\s\S]{0,400}if \(exportBusy\) return/.test(surface))
+assert('the picker result is validated before use', /parseWebsiteExportSelection\(value\)/.test(surface))
+assert('picking exports the picked turns only', /selectionOnly\)/.test(surface) && /empty-selection/.test(surface))
+assert('the recognizer names its role hooks', exporter.includes('.ds-assistant-message-main-content') && exporter.includes('.ds-collapsible-text'))
+assert('the recognizer names its list and key hooks',
+  exporter.includes('div.ds-virtual-list') && exporter.includes('data-virtual-list-item-key'))
+assert('recognition is anchored on keyed items, not wrapper classes',
+  /keyed\[0\]\.parentElement/.test(exporter) && !/lists\.filter\(list => list\.querySelector\('div\.ds-virtual-list-items'\)/.test(exporter))
+assert('failure fingerprints carry counts only',
+  /struct list \$\{doc\.querySelectorAll\('div\.ds-virtual-list'\)\.length\}/.test(exporter))
+assert('role ambiguity fails closed', exporter.includes("failed('structure')") && exporter.includes("failed('too-large')"))
+assert('the export module never touches storage, cookies or the network',
+  !/document\.cookie|localStorage|sessionStorage|indexedDB|\bfetch\(/.test(exporter))
+
+const passed = Boolean(result && result.passed && result.actualCases === result.expectedCases
+  && source.every(item => item.passed))
+console.log(JSON.stringify({
+  passed,
+  expectedCases: result?.expectedCases,
+  actualCases: result?.actualCases,
+  source: result?.source,
+  results: result?.results,
+  sourceAssertions: source,
+}, null, 2))
+if (!passed) process.exitCode = 1

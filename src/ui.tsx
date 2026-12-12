@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom'
 import { createElement, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { BrandWordmark, IconSearchOutlineRegular, IconCloseFillRegular, IconNewChatOutlineRegular, IconPanelLeftOutlineRegular, IconRefreshOutlineRegular, IconRightUpOutlineRegular, IconWarningOutlineRegular, IconLoadingOutlineRegular, IconEllipsisOutlineRegular, IconEditOutlineRegular, IconPinOutlineRegular, IconShareOutlineRegular, IconTrashOutlineRegular, Menu, Modal, Button, Input, IconChevronDownOutlineRegular, Tooltip, Switch, Toast, ShortcutKeys, IconChevronsUpDownOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+import { BrandWordmark, IconSearchOutlineRegular, IconCloseFillRegular, IconNewChatOutlineRegular, IconPanelLeftOutlineRegular, IconRefreshOutlineRegular, IconRightUpOutlineRegular, IconWarningOutlineRegular, IconLoadingOutlineRegular, IconEllipsisOutlineRegular, IconEditOutlineRegular, IconPinOutlineRegular, IconShareOutlineRegular, IconTrashOutlineRegular, Menu, Modal, Button, Input, IconChevronDownOutlineRegular, Tooltip, Switch, Toast, ShortcutKeys, IconChevronsUpDownOutlineRegular, IconDownloadOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { ComponentType } from 'react'
 import type { StoredEntry } from '@deepseek-ai/dsh-client-ui-slots'
 import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
@@ -15,6 +15,7 @@ import { guardHarnessSearchReplay } from './search-replay-guard.js'
 import { markBrandVisual } from './sidebar-adapter.js'
 import { captureShortcut, DEFAULT_SHORTCUT, shortcutKeycaps, shortcutPlatform, validShortcut, SHORTCUT_CAPTURE_HINT, SHORTCUT_INVALID_HINT, SHORTCUT_PENDING_HINT, SHORTCUT_RESERVED_HINT, type ShortcutPlatform } from './shortcuts.js'
 import type { WebsiteFile } from './website-downloads.js'
+import type { WebsiteExportFile } from './website-export.js'
 import type { WebsiteCommand, WebsiteNavigation } from './website-navigation.js'
 import type { ChatLanguage } from './website-settings.js'
 import type { WebsiteSession } from './protocol.js'
@@ -67,10 +68,15 @@ export interface DshChatViewState {
   readonly switchPreferencesError?: string | null
   /** Transient, non-blocking code for link/download feedback; never page-load errors. */
   readonly websiteNotice?: WebsiteNotice | null
+  /** Bounded, content-free numbers for a failed export (e.g. elapsed/steps). */
+  readonly websiteNoticeDetail?: string | null
 }
 
 /** Fixed codes only: guest or site text never reaches this state. */
 export type WebsiteNotice = 'link-unavailable' | 'download-failed' | 'download-too-large' | 'download-saved' | 'download-requested'
+  | 'export-failed' | 'export-too-large' | 'export-busy' | 'export-unsupported' | 'export-saved' | 'export-requested'
+  | 'export-empty-selection' | 'export-timeout' | 'export-rejected' | 'export-save-failed' | 'export-not-ready'
+  | 'export-no-conversation'
 
 export interface DshChatUIBridge {
   getSnapshot(): DshChatViewState
@@ -105,8 +111,10 @@ export interface DshChatUIBridge {
   reportWebsiteSessionError(generation: number, message: string): void
   /** Save one explicitly exported attachment through the host file-actions service. */
   saveWebsiteFile(file: WebsiteFile): void
+  /** Save one explicitly exported conversation; the text never enters a snapshot. */
+  saveWebsiteExport(file: WebsiteExportFile): void
   /** Non-fatal status feedback for links and exports; never a page-load error. */
-  reportWebsiteNotice(generation: number, notice: WebsiteNotice | null): void
+  reportWebsiteNotice(generation: number, notice: WebsiteNotice | null, detail?: string | null): void
 }
 
 export interface DshChatBridgeProps { readonly bridge: DshChatUIBridge }
@@ -367,10 +375,17 @@ function DshChatConversationRow({bridge, item, selected, disabled, onRename, lan
       {id:'rename',label:t('重命名'),icon:<IconEditOutlineRegular size={16}/>},
       {id:pinned ? 'unpin' : 'pin',label:t(pinned ? '取消置顶' : '置顶'),icon:<IconPinOutlineRegular size={16}/>},
       {id:'share',label:t('分享'),icon:<IconShareOutlineRegular size={16}/>},
+      {id:'export',label:t('导出此对话'),icon:<IconDownloadOutlineRegular size={16}/>,submenu:[
+        {id:'export-markdown',label:t('导出为 Markdown')},
+        {id:'export-json',label:t('导出为 JSON')},
+        {id:'export-select',label:t('按轮次导出…')},
+      ]},
       {id:'delete',label:t('删除'),icon:<IconTrashOutlineRegular size={16}/>,danger:true},
     ]} onSelect={action=>{
       setOpen(false)
       if(action==='rename') {onRename();return}
+      if(action==='export-markdown' || action==='export-json') {bridge.commandWebsite({type:'export',href:item.href,format:action==='export-json' ? 'json' : 'markdown'});return}
+      if(action==='export-select') {bridge.commandWebsite({type:'export-select',href:item.href});return}
       if(action==='pin' || action==='unpin' || action==='share' || action==='delete') bridge.commandWebsite({type:'conversation-action',href:item.href,action})
     }}/>
   </div>
@@ -423,6 +438,7 @@ export function DshChatChatNavigation({ bridge, wide, expandSidebar }: PropsRunt
   const [renameTarget,setRenameTarget] = useState<WebsiteNavigation['conversations'][number] | null>(null)
   const [query, setQuery] = useState('')
   const [searching, setSearching] = useState(false)
+  const [exportOpen, setExportOpen] = useState(false)
   const searchRoot = useRef<HTMLDivElement>(null)
   const searchInput = useRef<HTMLInputElement>(null)
   const searchButton = useRef<HTMLButtonElement>(null)
@@ -440,6 +456,10 @@ export function DshChatChatNavigation({ bridge, wide, expandSidebar }: PropsRunt
   },[wide,searching,query])
   const navigation = state.websiteNavigation
   const refreshing = state.websiteNavigationRefreshing
+  const exportTarget = navigation.selectedHref
+  const exportDisabled = !state.modeEnabled || !state.desktopAvailable || exportTarget === null
+    || state.webLoading || ['signing-in','signing-out'].includes(state.websiteAuthenticationStatus)
+  useEffect(() => { if (exportDisabled) setExportOpen(false) }, [exportDisabled])
   const refreshDisabled = !state.modeEnabled || !state.desktopAvailable || refreshing || state.webLoading
     || navigation.authenticated!==true || ['signing-in','signing-out'].includes(state.websiteAuthenticationStatus) || navigation.settings?.pending
   const groups = new Map<string, typeof navigation.conversations[number][]>()
@@ -461,7 +481,7 @@ export function DshChatChatNavigation({ bridge, wide, expandSidebar }: PropsRunt
             {searching && <button type="button" className="dsh-chat-search-clear" aria-label={t("关闭官网对话搜索")} onClick={event=>{event.stopPropagation();closeSearch()}}><IconCloseFillRegular/></button>}
           </div>
         </div>
-        <div className="dsh-chat-search-actions"><Tooltip label={t("在浏览器中打开")} delayMs={500}><button type="button" className="dsh-chat-icon-button" aria-label={t("在浏览器中打开")} disabled={!state.modeEnabled || !state.desktopAvailable} onClick={()=>openWebsiteExternally(navigation.selectedHref ?? 'https://chat.deepseek.com/')}><IconRightUpOutlineRegular size={14}/></button></Tooltip><Tooltip label={t(refreshing ? '正在刷新官网对话列表…' : '刷新官网对话列表')} delayMs={500}><button type="button" className="dsh-chat-icon-button" aria-label={t("刷新官网对话列表")} aria-busy={refreshing} disabled={refreshDisabled} onClick={()=>bridge.refreshWebsiteNavigation()}><IconRefreshOutlineRegular size={14} className={refreshing ? 'dsh-chat-refreshing' : undefined}/></button></Tooltip></div>
+        <div className="dsh-chat-search-actions"><Menu open={exportOpen && !exportDisabled} portal align="end" closeOnPointerLeave onClose={()=>setExportOpen(false)} anchor={<button type="button" className="dsh-chat-icon-button" aria-label={t("导出当前对话")} title={t("导出当前对话")} aria-haspopup="menu" aria-expanded={exportOpen} disabled={exportDisabled} onClick={()=>setExportOpen(value=>!value)}><IconDownloadOutlineRegular size={14}/></button>} items={[{id:'markdown',label:t('导出为 Markdown')},{id:'json',label:t('导出为 JSON')},{id:'select',label:t('按轮次导出…')}]} onSelect={choice=>{setExportOpen(false);if(exportDisabled)return;if(choice==='select'){bridge.commandWebsite({type:'export-select',href:exportTarget ?? undefined});return}bridge.commandWebsite({type:'export',format:choice==='json' ? 'json' : 'markdown',href:exportTarget ?? undefined})}}/><Tooltip label={t("在浏览器中打开")} delayMs={500}><button type="button" className="dsh-chat-icon-button" aria-label={t("在浏览器中打开")} disabled={!state.modeEnabled || !state.desktopAvailable} onClick={()=>openWebsiteExternally(navigation.selectedHref ?? 'https://chat.deepseek.com/')}><IconRightUpOutlineRegular size={14}/></button></Tooltip><Tooltip label={t(refreshing ? '正在刷新官网对话列表…' : '刷新官网对话列表')} delayMs={500}><button type="button" className="dsh-chat-icon-button" aria-label={t("刷新官网对话列表")} aria-busy={refreshing} disabled={refreshDisabled} onClick={()=>bridge.refreshWebsiteNavigation()}><IconRefreshOutlineRegular size={14} className={refreshing ? 'dsh-chat-refreshing' : undefined}/></button></Tooltip></div>
       </header>
       <div className="dsh-chat-navigation-list-area">
       <div className="dsh-chat-navigation-list">

@@ -1513,3 +1513,29 @@ fixture补selector与hover-solid亮暗token，新增填充无描边/亮暗取值
 
 实机：用户在最小本地修复后自行完成 Google 登录并确认可以聊天；最终源码构建客户端和翻译已替换本机已有安装中的对应文件，保留可回滚备份，重新载入后登录状态及输入框正常。未退出账号重复完整授权，未测试其他提供方、企业 SSO 或所有验证码路径；服务端登录有效期仍由官网决定。
 
+### 2026-12-12 / 未发布：CHAT 导出对话（P1）
+
+用户提出 CHAT 只有聊天、缺导出：要能整段导出，也要能在一个会话里挑几轮批量导出，格式 Markdown / JSON。先做勘察，再按用户拍板实现。
+
+勘察（不改代码）：全仓确认没有任何导出实现；主框架只拿导航投影，唯一把 guest 内容带回主框架的是下载桥（只传文件字节）。匿名取得当前线上资源做静态取证（存被忽略的 `artifacts/site-bundles/`）：`main.7fa3602dac.js`（1,687,741 bytes，SHA256 `D6DCFF31…C91E`）、`main.96f7a8fa3d.css`。据此定位稳定语义钩子：`div.ds-message`、`.ds-assistant-message-main-content`、`.ds-think-content`、`.ds-markdown*`、`.md-code-block`（语言在 `.md-code-block-infostring`）、`div.ds-virtual-list > div.ds-virtual-list-items`、`[data-virtual-list-item-key]`；站点 hash 类名不可依赖。两个关键结论：消息列表**虚拟化**（`itemMinSize:60`/`itemEstimatedSize:140` + `offsetHeight` 缓存）→ 整段导出必须滚动采集；用户消息没有专属类，靠组件追踪确认它是 `.ds-collapsible-text` 纯文本气泡（长文本 CSS 裁剪 192px，文字仍在 DOM），助手是 `.ds-assistant-message-main-content`，可写「助手容器优先、否则 collapsible、都不满足即失败」的严格判据。
+
+用户决策：授权放开「不读取聊天正文」（仅显式导出、只读当前会话、只在内存、读完即弃）；入口＝侧栏标题行 + 会话行「⋯」；轮次选择＝网页内复选框（P2 形态）。设计与分批写入 `docs/chat-export-design.md`。
+
+P1 实现：新增 `src/website-export.ts`——guest 采集器（严格识别、按视口 80% 步进滚动、按 key 去重、结束恢复滚动位置、8 MB/400 轮/12s 预算、生成中与结构未知失败关闭）、HTML→GFM 转换（标题/列表/表格/引用/围栏代码含语言/公式/链接，跳过站点按钮）、JSON 组装（`dsh-chat-export/v1`）；主框架严格解析 `parseWebsiteExport`、保存前二次校验 `parseWebsiteExportFile`、文件名清理与码点截断。接线：`website-navigation.ts` 新增 `export` 命令；`web-surface.tsx` 的 `runWebsiteExport` 只在批准源、已授权、非登录态执行，跨会话先 `open` 再读，`loading` 在本次手势内有限重试（4s / 带 href 8s），专用 24s 脚本期限；`client.ts` 的 `saveWebsiteExport` 二次校验后交官方 `fileActions.save`（`saveAs`/`download`）、单次在途、固定提示码；`ui.tsx` 标题行加导出按钮（Markdown/JSON 菜单）与会话行子菜单，正文不进 `DshChatViewState`；`locale/*` 补 10 条中英文案；中英 README、requirements 现行总要求与新增「未发布」条目同步改写。
+
+验证：`pnpm typecheck` 通过；`pnpm release:prepare` + `check:distribution` 通过（40 编译文件）；新增 `check:website-export`＝32 项合成虚拟列表 fixture + 12 项源码断言（入口、桥只传保存文件、视图状态无正文、批准源门槛、专用脚本、角色/列表钩子、失败关闭、不碰存储与网络）全部通过；`tests/website-export.test.ts` 8 组通过（`pnpm test` 全量基线在本机因宿主视觉 SDK 依赖缺失不可用，用 esbuild 单独打包跑）。其余门禁：downloads/header/guest/links/new-layout/text-avatar/presentation-settings/brand-notice/compatibility/sdk-contracts/window-contracts/sidebar-022/sidebar-scroll/switcher-alignment/shortcuts/sidebar-search-guard/title-stability 通过。本机环境限制（已在未改动的 HEAD 源码复现，非本轮回归）：本 Windows 检出为 CRLF，`check-website-bootstrap` 的 `\n` 源码断言不匹配（同一断言在 LF 化文本上全部命中，`git diff` 未触及该块）；`check-sidebar-rows` 的「row height matches the native 32px session row」与 `check-shortcut-capture` 的 `enter()` 空节点同样在 pristine 源码上失败。`check-shell-ui-browser` 会打印本地地址等人工打开，脚本不自动退出，未纳入门禁。
+
+未完成：P2 按轮次导出（网页内复选框选择模式）；实机验收（真实账号会话、长对话采集、结构变化时的失败关闭提示）需用户装候选后确认；未增版本号、未装 desktop、未提交/发布。
+### 2026-12-12 / 未发布：CHAT 导出对话（P2 按轮次导出）
+
+P1 交付后用户要求继续，按已拍板的「网页内复选框」形态实现按轮次导出。
+
+新增 `src/website-export-selection.ts`：install / state / dispose 三种动作的 guest 覆盖层。覆盖层是插件自有的 `div[data-dsh-chat-export-layer]`（`position:fixed; pointer-events:none`，只有控件可点），给每条**用户**消息在左侧放一个 22px 勾选按钮，位置由消息 rect 计算，`scroll`/`resize`/`MutationObserver` 触发 rAF 重排；浮动条显示「已选 N 轮」，含「全选可见 / 清空 / 导出 Markdown / 导出 JSON / 取消」，数量为 0 时导出按钮禁用，窄窗口换行。勾选记在 `[data-virtual-list-item-key]`（集合），因此滚动滚出不丢；会话列表容器被替换时清空。`Esc`、取消、`pagehide` 都清理。按钮与浮动条通过固定 console 标记 `dsh-chat-export-selection:{...}` 告诉宿主导出请求，宿主严格解析（只认该前缀、只认两个动作形状），同一时刻只允许一次导出。
+
+`collectWebsiteExport` 增加 `selectionOnly`：从 `window.__dshChatExportSelection.selected()` 取勾选 key，只导出命中轮次；Markdown 头写「选中轮次（k/n）」，JSON 写 `scope.kind='selected'`；空勾选返回 `empty-selection`，绝不回退成整段导出。`web-surface.tsx` 抽出 `prepareExportPage`（先开再读 + 等就绪），新增 `runWebsiteExportSelection` 与 `exportBusy` 单次在途，console 监听先判选择标记再判快捷键，成功/失败/离开 CHAT 都移除覆盖层。`ui.tsx` 两个入口都加「按轮次导出…」，`WebsiteNotice` 加 `export-empty-selection`，`locale/*` 补两条文案（覆盖层内文案随 language 中英切换）。
+
+产品取舍：**全选可见**而不是「全选整段」——虚拟列表外的轮次不在 DOM 里，为了勾选而强制滚动整段会话得不偿失；需要更多时滚动后再点一次或逐轮勾选。
+
+验证：`check:website-export` 扩到 **52 项 fixture + 17 项源码断言**全过（新增覆盖层安装/只给用户轮次/计数与禁用态/勾选与取消/全选可见/只导出勾选/滚动后仍有效/空勾选失败关闭/dispose 清理/英文标签/Esc/标记与结果的严格解析，以及选择脚本与单次在途的源码断言）；`tests/website-export.test.ts` 扩到 **11 组**；`pnpm typecheck`、`pnpm release:prepare` + `check:distribution`（41 编译文件）通过；downloads / presentation / header / brand / switcher / sidebar-022 / sidebar-scroll / compatibility / sdk / window-contracts / guest / links 通过；`check-sidebar-rows` 仍只有既有 Windows 行高一项失败（pristine 同样），`check-website-bootstrap` 仍为 CRLF 源码断言环境问题。
+
+未做：实机验收（真实账号会话的整段与按轮次导出、长对话采集、真实站点上勾选框位置与点击、结构变化失败关闭）。未增版本号、未装 desktop、未提交/发布。

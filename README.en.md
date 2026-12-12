@@ -136,6 +136,17 @@ The delay accepts 5–3600 seconds.
 - Right-click *Save as*, file uploads inside the website and microphone access remain limited by the DSH host.
 - Attachment saving depends on the DSH file-save capability; on older DSH versions attachments may fail with a notice while everything else keeps working.
 
+### Exporting a conversation
+
+- The export button in the *Conversations* header, or a row's **⋯ → Export this conversation**, saves the conversation as **Markdown** or **JSON**.
+- To pick turns, choose **Export selected turns…**: every user turn on the page gets a checkbox and a floating bar shows *N selected*, with select-visible, clear, and direct Markdown/JSON export. `Esc` or *Cancel* leaves the picker.
+- Picks are stored per turn, so scrolling away and back keeps them; *Select visible* only covers the turns currently rendered — scroll to the ones you need and tick them.
+- Content is grouped by turns (your question plus the answer): Markdown keeps headings, lists, tables, quotes, code fences with language and source, and math; JSON is a versioned document (`dsh-chat-export/v1`) with the title, link, export time and per-turn text — no raw HTML and no image URLs.
+- Images and attachments become placeholders and are not downloaded; reasoning traces are not exported yet.
+- One export is limited to 8 MB / 400 turns and asks you to narrow the range beyond that.
+- A long conversation that needs scrolling is walked automatically: the page scrolls briefly during the read and returns to where it was.
+- The conversation is read only when you click export, and the converted text goes straight to the save dialog without being kept anywhere.
+
 ## Limitations
 
 - **DSH Desktop only**; see *Compatibility*. DSH Web is not supported.
@@ -145,11 +156,12 @@ The delay accepts 5–3600 seconds.
 - File-picker and microphone permissions are owned by the DSH host.
 - Sidebar branding and *New chat* adaptation rely on the official shell; other sidebar UI plugins may trigger compatibility mode (restorable from Chat settings).
 - Website layout changes can affect account or conversation recognition; the UI shows a status or compatibility notice and offers retries.
-- The plugin never reads chat bodies, cookies, passwords or DSH tokens; see *Privacy*.
+- Export depends on the website's current conversation layout (message list, roles, content containers). When that layout changes the plugin reports *this page layout is not recognised* instead of writing a partial file, and needs an update.
+- Apart from an export you start yourself, the plugin never reads chat bodies, cookies, passwords or DSH tokens; see *Privacy*.
 
 ## Privacy and data
 
-DeepSeek's website handles chats and account history. To show the account and navigation, the plugin reads visible account names, conversation titles, groups and links, kept in memory only while signed in.
+DeepSeek's website handles chats and account history. To show the account and navigation, the plugin reads visible account names, conversation titles, groups and links, kept in memory only while signed in. When you export, and only then, the plugin reads the open conversation to convert it; the result goes straight to the save dialog and is never logged, stored in plugin state or kept as a copy. Other conversations are never read automatically.
 
 Login memory stores only the minimum needed for website authorization, managed by the official DSH credentials service and isolated per profile. Signing out clears it.
 

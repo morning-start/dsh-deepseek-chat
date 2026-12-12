@@ -10,6 +10,8 @@ import { parseWebsiteSession, websiteSessionCaptureScript, websiteSessionRestore
 import { handleWebsiteLink, isGeneratedResourceUrl } from './website-links.js'
 import { parseWebsiteDownload, websiteDownloadScript } from './website-downloads.js'
 import type { WebsiteFile } from './website-downloads.js'
+import { WEBSITE_EXPORT_BUDGET_MS, WEBSITE_EXPORT_MAX_BYTES, WEBSITE_EXPORT_MAX_TURNS, parseWebsiteExport, websiteExportFile, websiteExportScript } from './website-export.js'
+import { parseWebsiteExportSelection, parseWebsiteExportSelectionMessage, websiteExportSelectionScript } from './website-export-selection.js'
 import { holdsWebsiteGuest, resumeWebsiteUrl } from './website-guest.js'
 import { DEFAULT_SWITCH_PREFERENCES } from './preferences.js'
 import { shortcutPlatform } from './shortcuts.js'
@@ -27,6 +29,18 @@ function noticeText(notice: WebsiteNotice | null | undefined, t: (text: string) 
     case 'download-too-large': return t('附件超过 16 MB，无法保存')
     case 'download-saved': return t('附件已保存')
     case 'download-requested': return t('附件已开始下载')
+    case 'export-saved': return t('对话已导出')
+    case 'export-requested': return t('对话已开始导出')
+    case 'export-failed': return t('导出失败，请重试')
+    case 'export-too-large': return t('对话超过 8 MB，请缩小范围后导出')
+    case 'export-busy': return t('请等回答完成后再导出')
+    case 'export-empty-selection': return t('还没有选择任何轮次')
+    case 'export-timeout': return t('导出超时，请重试或先缩小范围')
+    case 'export-rejected': return t('导出数据未通过校验，请重试')
+    case 'export-save-failed': return t('导出已生成，但保存失败')
+    case 'export-not-ready': return t('网页还没准备好，请稍后再导出')
+    case 'export-no-conversation': return t('当前没有可导出的对话，请先打开一个会话')
+    case 'export-unsupported': return t('当前页面结构未识别，暂时无法导出')
     default: return null
   }
 }
@@ -481,6 +495,132 @@ export function DshChatWebSurface({ bridge, nativeBrowser }: PropsRuntime<'shell
         }
       }
     }
+    // Export runs for one explicit gesture only: the transcript is read inside the
+    // guest, validated here, and handed straight to the saver; nothing is cached.
+    const executeExportScript = async (script: string) => {
+      let timer: ReturnType<typeof setTimeout> | undefined
+      try {
+        return await Promise.race([current.executeJavaScript(script), new Promise<never>((_resolve, reject) => {
+          timer = setTimeout(() => reject(new Error('Website export deadline exceeded')), 24_000)
+        })])
+      } finally { clearTimeout(timer) }
+    }
+    const disposeExportSelection = () => {
+      try {
+        if (!approvedOrigin()) return
+        void Promise.resolve(current.executeJavaScript(websiteExportSelectionScript('dispose'))).catch(() => {})
+      } catch { /* the guest is already gone */ }
+    }
+    const exportTitle = (href: string | null | undefined): string => {
+      const navigation = bridge.getSnapshot().websiteNavigation
+      const target = href ?? navigation.selectedHref
+      return navigation.conversations.find(item => item.href === target)?.title ?? ''
+    }
+    /**
+     * One retry for a guest that was mid-navigation (executeJavaScript rejects
+     * while the document is being replaced). A real deadline is never retried.
+     */
+    const executeExportWithRetry = async (script: string) => {
+      try { return await executeExportScript(script) }
+      catch (error) {
+        const message = error instanceof Error ? error.message : ''
+        if (/deadline/i.test(message) || events.signal.aborted || !active()) throw error
+        await new Promise(resolve => setTimeout(resolve, 250))
+        if (events.signal.aborted || !active()) throw error
+        return await executeExportScript(script)
+      }
+    }
+    /** Open the requested conversation first, then wait for its page to be ready. */
+    const prepareExportPage = async (href: string | undefined): Promise<boolean> => {
+      const snapshot = bridge.getSnapshot()
+      if (events.signal.aborted || snapshot.authorizationGeneration !== generation || snapshot.authorizationStatus !== 'authorized') return false
+      if (['signing-in', 'signing-out'].includes(snapshot.websiteAuthenticationStatus)) return false
+      if (href && bridge.getSnapshot().websiteNavigation.selectedHref !== href) {
+        await adapt({ type: 'open', href })
+        if (events.signal.aborted) return false
+      }
+      const deadline = Date.now() + (href ? 8_000 : 4_000)
+      while (Date.now() < deadline) {
+        if (events.signal.aborted || !active() || !approvedOrigin()) return false
+        if (documentReady) return true
+        await new Promise(resolve => setTimeout(resolve, 200))
+      }
+      return false
+    }
+    const runWebsiteExport = async (format: 'markdown' | 'json', href?: string, selectionOnly = false) => {
+      if (!await prepareExportPage(href)) {
+        if (active()) bridge.reportWebsiteNotice(generation, 'export-not-ready')
+        if (selectionOnly) disposeExportSelection()
+        return
+      }
+      const title = exportTitle(href)
+      const deadline = Date.now() + 4_000
+      for (;;) {
+        if (events.signal.aborted || !active() || !approvedOrigin()) return
+        let value: unknown
+        try {
+          value = await executeExportWithRetry(websiteExportScript(format, title,
+            WEBSITE_EXPORT_MAX_BYTES, WEBSITE_EXPORT_MAX_TURNS, WEBSITE_EXPORT_BUDGET_MS, selectionOnly))
+        } catch (error) {
+          if (!active()) return
+          // A guest timeout and a script that never ran need different fixes, so
+          // the notice says which one happened instead of one vague message.
+          const message = error instanceof Error ? error.message : ''
+          bridge.reportWebsiteNotice(generation, /deadline/i.test(message) ? 'export-timeout' : 'export-failed')
+          disposeExportSelection()
+          return
+        }
+        const result = parseWebsiteExport(value)
+        if (result === null) { if (active()) bridge.reportWebsiteNotice(generation, 'export-rejected'); disposeExportSelection(); return }
+        if (result.kind === 'failed') {
+          // "loading" is a page that is still rendering the conversation, not a
+          // missing layout: retry inside the same gesture, then fail visibly.
+          if (result.reason === 'loading' && Date.now() < deadline) {
+            await new Promise(resolve => setTimeout(resolve, 300))
+            continue
+          }
+          if (!active()) return
+          const code = result.reason === 'busy' ? 'export-busy'
+            : result.reason === 'too-large' ? 'export-too-large'
+              : result.reason === 'empty-selection' ? 'export-empty-selection'
+                : result.reason === 'timeout' ? 'export-timeout'
+                  : result.reason === 'no-messages' ? 'export-no-conversation'
+                    : result.reason === 'unstable' ? 'export-rejected'
+                      : 'export-unsupported'
+          bridge.reportWebsiteNotice(generation, code, result.detail ?? null)
+          // Picking is a one-shot mode: a failed pick leaves no stale controls.
+          if (selectionOnly) disposeExportSelection()
+          return
+        }
+        const file = websiteExportFile(result, title)
+        if (!file) { if (active()) bridge.reportWebsiteNotice(generation, 'export-rejected'); disposeExportSelection(); return }
+        bridge.saveWebsiteExport(file)
+        if (selectionOnly) disposeExportSelection()
+        return
+      }
+    }
+    /** Enter the on-page turn picker; it reports back through one console marker. */
+    const runWebsiteExportSelection = async (href?: string) => {
+      if (!await prepareExportPage(href)) {
+        if (active()) bridge.reportWebsiteNotice(generation, 'export-not-ready')
+        return
+      }
+      let value: unknown
+      try {
+        value = await executeExportWithRetry(websiteExportSelectionScript('install', bridge.getSnapshot().language))
+      } catch { if (active()) bridge.reportWebsiteNotice(generation, 'export-failed'); return }
+      if (!active()) return
+      const installed = parseWebsiteExportSelection(value)
+      if (installed === null || !installed.ok) bridge.reportWebsiteNotice(generation, 'export-unsupported')
+    }
+    // One export at a time: the menu, the picker bar and a late retry must never
+    // start two reads of the same transcript.
+    let exportBusy = false
+    const exportOnce = async (format: 'markdown' | 'json', href?: string, selectionOnly = false) => {
+      if (exportBusy) return
+      exportBusy = true
+      try { await runWebsiteExport(format, href, selectionOnly) } finally { exportBusy = false }
+    }
     const snapshotCommand = (): WebsiteCommand => {const snapshot=bridge.getSnapshot();return {type:'snapshot',showOriginal:snapshot.showWebsiteNavigation, headerInset:headerInset(snapshot.viewport)}}
     const syncNavigation = () => {
       if (reading || events.signal.aborted) return
@@ -500,6 +640,14 @@ export function DshChatWebSurface({ bridge, nativeBrowser }: PropsRuntime<'shell
     events.signal.addEventListener('abort', () => themeObserver.disconnect(), { once: true })
     const stopCommands = bridge.bindWebsiteNavigation(generation, command => {
       if(command.type!=='snapshot') fastPollingUntil=Date.now()+8000
+      if (command.type==='export') {
+        queued=queued.then(()=>exportOnce(command.format,command.href))
+        return queued
+      }
+      if (command.type==='export-select') {
+        queued=queued.then(()=>runWebsiteExportSelection(command.href))
+        return queued
+      }
       if (command.type==='refresh') {
         queued=queued.then(async()=>{
           clearTimeout(navigationRefreshTimer);navigationRefreshTimer=undefined
@@ -571,6 +719,15 @@ export function DshChatWebSurface({ bridge, nativeBrowser }: PropsRuntime<'shell
     // marker is the only trusted signal over this channel.
     current.addEventListener('console-message', (event: Event, ...rest: unknown[]) => {
       const candidate = (event as Event & { readonly message?: unknown }).message ?? rest[1]
+      // The on-page picker's own bar speaks through the same console channel; only
+      // our fixed marker is accepted, and only one export starts per message.
+      const selection = parseWebsiteExportSelectionMessage(candidate)
+      if (selection) {
+        const state = bridge.getSnapshot()
+        if (state.mode !== 'chat' || !state.modeEnabled || state.settingsOpen || events.signal.aborted) return
+        if (selection.action === 'export' && active()) void exportOnce(selection.format, undefined, true)
+        return
+      }
       const action = parseWebsiteShortcutMessage(candidate)
       if (!action) return
       const snapshot = bridge.getSnapshot()
@@ -700,6 +857,9 @@ export function DshChatWebSurface({ bridge, nativeBrowser }: PropsRuntime<'shell
     events.signal.addEventListener('abort', () => {
       clearInterval(downloadTimer)
       try { if (approvedOrigin()) void Promise.resolve(current.executeJavaScript(websiteDownloadScript('dispose'))).catch(() => {}) } catch { /* the guest is already gone */ }
+      // The turn picker is plugin-owned page UI; leaving CHAT removes it like the
+      // download bridge, so a hidden guest never keeps our controls on screen.
+      try { if (approvedOrigin()) void Promise.resolve(current.executeJavaScript(websiteExportSelectionScript('dispose'))).catch(() => {}) } catch { /* the guest is already gone */ }
     }, { once: true })
   }, [bridge, nativeBrowser, reservation])
 
@@ -785,6 +945,6 @@ export function DshChatWebSurface({ bridge, nativeBrowser }: PropsRuntime<'shell
         {(state.webError !== null) && <button type="button" className="dsh-chat-text-button" onClick={() => bridge.reloadWebsite()} disabled={nativeBrowser === undefined || !state.modeEnabled}>{t("重试网页")}</button>}
       </div>}
     </div>
-    {visible && noticeText(state.websiteNotice, t) && <p className={`dsh-chat-web-toast${state.websiteNotice === 'link-unavailable' || state.websiteNotice === 'download-failed' || state.websiteNotice === 'download-too-large' ? ' dsh-chat-web-toast-error' : ''}`} role="status">{noticeText(state.websiteNotice, t)}</p>}
+    {visible && noticeText(state.websiteNotice, t) && <p className={`dsh-chat-web-toast${state.websiteNotice === 'link-unavailable' || state.websiteNotice === 'download-failed' || state.websiteNotice === 'download-too-large' ? ' dsh-chat-web-toast-error' : ''}`} role="status">{noticeText(state.websiteNotice, t)}{state.websiteNoticeDetail ? `（${state.websiteNoticeDetail}）` : ''}</p>}
   </section>, document.body)
 }

@@ -1,0 +1,21 @@
+# Repository-wide line-ending contract: text is stored and checked out as LF.
+# Two checks (check-website-bootstrap, check-website-new-layout) match "\n" in
+# source text, so a CRLF checkout fails them for reasons unrelated to the code.
+* text=auto eol=lf
+
+# Binary assets must never be converted.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.gif binary
+*.tgz binary
+*.zip binary
+*.woff binary
+*.woff2 binary
+
+# Shell/PowerShell snippets and yml are text even without an extension hint.
+*.sh text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf

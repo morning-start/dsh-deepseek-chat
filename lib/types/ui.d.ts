@@ -2,6 +2,7 @@ import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots';
 import type { ReactNode } from 'react';
 import { guardHarnessSearchReplay } from './search-replay-guard.js';
 import type { WebsiteFile } from './website-downloads.js';
+import type { WebsiteExportFile } from './website-export.js';
 import type { WebsiteCommand, WebsiteNavigation } from './website-navigation.js';
 import type { ChatLanguage } from './website-settings.js';
 import type { WebsiteSession } from './protocol.js';
@@ -51,9 +52,11 @@ export interface DshChatViewState {
     readonly switchPreferencesError?: string | null;
     /** Transient, non-blocking code for link/download feedback; never page-load errors. */
     readonly websiteNotice?: WebsiteNotice | null;
+    /** Bounded, content-free numbers for a failed export (e.g. elapsed/steps). */
+    readonly websiteNoticeDetail?: string | null;
 }
 /** Fixed codes only: guest or site text never reaches this state. */
-export type WebsiteNotice = 'link-unavailable' | 'download-failed' | 'download-too-large' | 'download-saved' | 'download-requested';
+export type WebsiteNotice = 'link-unavailable' | 'download-failed' | 'download-too-large' | 'download-saved' | 'download-requested' | 'export-failed' | 'export-too-large' | 'export-busy' | 'export-unsupported' | 'export-saved' | 'export-requested' | 'export-empty-selection' | 'export-timeout' | 'export-rejected' | 'export-save-failed' | 'export-not-ready' | 'export-no-conversation';
 export interface DshChatUIBridge {
     getSnapshot(): DshChatViewState;
     subscribe(listener: () => void): () => void;
@@ -94,8 +97,10 @@ export interface DshChatUIBridge {
     reportWebsiteSessionError(generation: number, message: string): void;
     /** Save one explicitly exported attachment through the host file-actions service. */
     saveWebsiteFile(file: WebsiteFile): void;
+    /** Save one explicitly exported conversation; the text never enters a snapshot. */
+    saveWebsiteExport(file: WebsiteExportFile): void;
     /** Non-fatal status feedback for links and exports; never a page-load error. */
-    reportWebsiteNotice(generation: number, notice: WebsiteNotice | null): void;
+    reportWebsiteNotice(generation: number, notice: WebsiteNotice | null, detail?: string | null): void;
 }
 export interface DshChatBridgeProps {
     readonly bridge: DshChatUIBridge;

@@ -21,6 +21,8 @@ import type { WindowDragRegion } from './window-drag.js'
 import { emptyNavigation, parseWebsiteNavigation, type WebsiteCommand } from './website-navigation.js'
 import { parseWebsiteDownload, websiteDownloadBlob } from './website-downloads.js'
 import type { WebsiteFile } from './website-downloads.js'
+import { parseWebsiteExportFile } from './website-export.js'
+import type { WebsiteExportFile } from './website-export.js'
 import { createSidebarBinding } from './sidebar-adapter.js'
 import { bindChatSettingsIconSlot, CHAT_SETTINGS_SECTION_ID } from './settings-icon.js'
 import { HOST_ENTRY_ID } from './identity.js'
@@ -92,9 +94,12 @@ export function apply(ctx: Context): void {
   let switchPreferencesError: string|null = null
   let preferenceWrites = 0
   let websiteNotice: WebsiteNotice | null = null
+  /** Bounded, content-free measurements only; never transcript text. */
+  let websiteNoticeDetail: string | null = null
   let websiteNoticeTimer: ReturnType<typeof setTimeout> | undefined
   let fileActions: FileActions | null = null
   let websiteFileSaving = false
+  let websiteExportSaving = false
   let preferencesForm: ConfigForm<SwitchPreferences>|null = null
   let bridge: DshChatUIBridge
   let cached: DshChatViewState
@@ -148,20 +153,20 @@ export function apply(ctx: Context): void {
         ? `dsh-deepseek-chat:website:${state.authorization.accountId}` : null,
       authorizationGeneration, websiteReloadRevision, websiteNavigationRefreshing, websiteNavigationRefreshError, websiteNavigation, showWebsiteNavigation,
       switchPreferences, switchPreferencesStatus, switchPreferencesError, switchPreferencesPending:preferenceWrites>0,
-      websiteNotice,
+      websiteNotice, websiteNoticeDetail,
     }
     sidebar?.sync()
     for (const listener of listeners) listener()
   }
   /** Transient, non-blocking feedback; codes never carry site or guest text. */
-  function showWebsiteNotice(notice: WebsiteNotice | null): void {
+  function showWebsiteNotice(notice: WebsiteNotice | null, detail: string | null = null): void {
     clearTimeout(websiteNoticeTimer); websiteNoticeTimer = undefined
-    if (websiteNotice === notice) return
-    websiteNotice = notice
+    if (websiteNotice === notice && websiteNoticeDetail === detail) return
+    websiteNotice = notice; websiteNoticeDetail = detail
     publish()
     if (notice !== null) websiteNoticeTimer = setTimeout(() => {
       websiteNoticeTimer = undefined
-      websiteNotice = null
+      websiteNotice = null; websiteNoticeDetail = null
       publish()
     }, notice === 'download-saved' || notice === 'download-requested' ? 2500 : 5000)
   }
@@ -613,9 +618,9 @@ export function apply(ctx: Context): void {
       if(websiteSessionStatus==='error' && websiteSessionError===message) return
       websiteSessionStatus='error';websiteSessionError=message;publish()
     },
-    reportWebsiteNotice: (generation, notice) => {
+    reportWebsiteNotice: (generation, notice, detail) => {
       if (disposed || generation !== authorizationGeneration) return
-      showWebsiteNotice(notice)
+      showWebsiteNotice(notice, detail ?? null)
     },
     saveWebsiteFile: file => {
       if (disposed) return
@@ -635,6 +640,27 @@ export function apply(ctx: Context): void {
           : result.status === 'cancelled' ? null : 'download-requested')
       }).catch(() => { if (!disposed) showWebsiteNotice('download-failed') })
         .finally(() => { websiteFileSaving = false })
+    },
+    saveWebsiteExport: (file: WebsiteExportFile) => {
+      if (disposed) return
+      const checked = parseWebsiteExportFile(file)
+      if (!checked || websiteExportSaving) {
+        if (!websiteExportSaving) showWebsiteNotice(checked === null ? 'export-rejected' : 'export-save-failed')
+        return
+      }
+      if (fileActions === null) { showWebsiteNotice('export-save-failed'); return }
+      const actions = fileActions
+      websiteExportSaving = true
+      // Same official read callback as attachments: the text is materialised only
+      // when the saver asks for it, and never becomes a page URL or a stored state.
+      const source = { url: `data:${checked.mediaType};charset=utf-8,`, name: checked.name, mediaType: checked.mediaType,
+        read: async () => new Blob([checked.text], { type: checked.mediaType }) }
+      void actions.save(source, actions.canSaveAs ? 'saveAs' : 'download').then((result: FileSaveResult) => {
+        if (disposed) return
+        showWebsiteNotice(result.status === 'saved' ? 'export-saved'
+          : result.status === 'cancelled' ? null : 'export-requested')
+      }).catch(() => { if (!disposed) showWebsiteNotice('export-save-failed') })
+        .finally(() => { websiteExportSaving = false })
     },
   }
   function failWebsiteLogout(message: string): void {
