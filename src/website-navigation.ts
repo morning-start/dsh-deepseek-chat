@@ -524,6 +524,12 @@ export function adaptWebsiteNavigation(doc: Document, page: Pick<Location, 'orig
     if (content && layout) {
       layout.setAttribute('data-dsh-chat-layout', '')
       content.setAttribute('data-dsh-chat-content', '')
+      // Chrome marks are recomputed every snapshot: a row measured while the page
+      // was still settling must not stay hidden after the layout moved on (that
+      // hid the composer's attach/send cluster until a reload).
+      for (const stale of content.querySelectorAll<HTMLElement>('[data-dsh-chat-web-chrome]')) {
+        stale.removeAttribute('data-dsh-chat-web-chrome')
+      }
       for (const candidate of content.querySelectorAll<HTMLElement>('div,header')) {
         // Loading skeletons are textless too. The verified title/share row must
         // never be mistaken for the site's compact sidebar/search/new controls.
@@ -532,7 +538,11 @@ export function adaptWebsiteNavigation(doc: Document, page: Pick<Location, 'orig
           continue
         }
         const r = candidate.getBoundingClientRect()
-        if (r.top >= -1 && r.top <= 72 && r.height > 0 && r.height <= 80 && r.width <= 400
+        // The composer's tool cluster also is a textless icon row; never treat the
+        // element that hosts the editor or the composer card as website chrome.
+        const hostsEditor = !!candidate.querySelector('textarea,[contenteditable="true"],.ds-input,.ds-textarea')
+          || !!candidate.closest('[data-dsh-chat-composer]')
+        if (r.top >= -1 && r.top <= 72 && r.height > 0 && r.height <= 80 && r.width <= 400 && !hostsEditor
           && candidate.querySelectorAll(iconButtonSelector).length >= 2 && candidate.querySelectorAll(iconButtonSelector).length <= 3 && candidate.querySelector('svg,img')
           && !candidate.querySelector('textarea,[contenteditable="true"]') && !candidate.textContent?.trim()) candidate.setAttribute('data-dsh-chat-web-chrome', '')
       }

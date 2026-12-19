@@ -1642,3 +1642,7 @@ live 证据：`cordis_inspect` 在当前 rc.4 宿主上查到唯一挂载行 `in
 现象：重开 DSH 后 CHAT 显示「暂未识别官网界面」，侧栏列表为空。定位：client 构建开启 `minify: true` 后，注入 guest 的脚本是经 `Function.prototype.toString()` 序列化的函数体，标识符被改名后引用了页面里不存在的名字。真实页面复现（https://chat.deepseek.com/sign_in，直接 eval 生成的脚本）：未压缩版返回 `{"status":"sign-in",...}`；全量 minify 版抛 `ReferenceError: vt is not defined`（行 26）→ `adapt` 走 catch → `reportWebsiteNavigation(status:'unsupported')` → 界面识别失败。另发现 `WEBSITE_DOWNLOAD_PENDING_EVENT` 在 whitespace-only 构建里不会被内联，下载脚本会 ReferenceError。
 
 修复：client 构建改为 `minifyWhitespace: true` / `minifySyntax: false` / `minifyIdentifiers: false`（client 388.9 KB / gzip 91.1 KB，仍比最初 1268.7 KB 小 69%）；下载标记改为函数内字面量 `'dsh-chat-download:pending'`（注释说明必须与导出常量保持一致）。新增 `pnpm check:guest-scripts`：钉住构建选项（禁止全量 minify / 标识符改名 / 语法折叠）、断言命令脚本保留可读函数名且不含模块常量、断言下载脚本内联标记。验证：guest-scripts、bootstrap、downloads、guest、idle-ipc 全 0；typecheck、release:prepare（41 文件）通过。
+
+### 2026-12-19 / 侧栏 chrome 标记改为每次快照重算（疑似修复输入框按钮消失）
+
+用户反馈 CHAT 输入框缺少官网的上传/发送按钮。排查：隐藏规则只作用于被标记为 [data-dsh-chat-web-chrome] 的元素，标记条件要求 top<=72 的文本空图标行；该标记在临时布局下可能落到输入框工具行并一直保留到重载。修复：每次 snapshot 先清空 data-dsh-chat-web-chrome 再重算，并排除承载编辑器的行（	extarea/[contenteditable]/.ds-input/.ds-textarea 或 composer 祖先）。验证：bootstrap、new-layout（单跑）、guest、typecheck、release:prepare 通过。未在真实登录页确认按钮回归，待用户重载后复验。

@@ -43,7 +43,7 @@
     "src/website-guest.ts": "57076f39b3b4f60043c3115e75af9e5464c6ea87e275095e4e4107f9bb80d173",
     "src/website-header.ts": "352705ff84d0b4d76f9d8554265b018b087f090162f68f7cd8973f9f8eb24c6f",
     "src/website-links.ts": "415286f626a25d70e82a7634714263aaab53e84a455ccea20ba0f283d713827c",
-    "src/website-navigation.ts": "541850ca4806ae8009e90bd77993106ccc866092fee1a8dc0e9d4edae5fd8f74",
+    "src/website-navigation.ts": "a189e9c86420b628e377432eddb0f1bf1024fd5e393987a6ee838446b13893bc",
     "src/website-notice.ts": "65c781bec41e6c2e541d9512cc0051864d64fc3204b3ba5f2e005bdc955f39c9",
     "src/website-session-store.ts": "5fcda48c6ed095c229587d3ecb3059cba8a1afd43a5a4062bcd4f60c2b34e90e",
     "src/website-session.ts": "f2434fafc40adb15b5f16fc8b6152bd8df7e85f5210330a1337502c9a08136d8",
@@ -57,7 +57,7 @@
     "tsconfig.json": "1ad0b3b39537564a180dc7f4084ceb3098b567f509320c77d71bc37aaf4f1879"
   },
   "artifacts": {
-    "lib/client.js": "3cf08af57e4be32f16398c1784d22ef0a1529a8d195c882ecb7e3316572052f7",
+    "lib/client.js": "2c2a3047e075c0b88979a0027265189a713ed857bb5f1d2ff4e1e2964688a991",
     "lib/index.js": "a997f26f18ab99d553b2654823ce0765a671296e867f9e43375f4d191df27f04",
     "lib/types/authorization.d.ts": "130649eed3635e75c3f50c13de93c52440a27f1b88136ab2297552570c013d49",
     "lib/types/client.d.ts": "a79702d5d86c75e81f1e954b3e9f4a562a6b3082d68d798d6a1b37bd41b908a7",
