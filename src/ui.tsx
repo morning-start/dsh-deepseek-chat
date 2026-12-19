@@ -356,7 +356,11 @@ export function DshChatBrandName({ bridge }: PropsRuntime<'sidebar.brand.name'> 
     observer.observe(host.parentElement?.parentElement ?? group, { childList: true, subtree: true })
     // Preserve the independent CSSOM recovery needed after plugin reloads.
     // Position, clipping and sidebar animations are entirely browser-owned.
-    const styleRecovery = window.setInterval(() => ensureChatStyles(document), 250)
+    const styleRecovery = window.setInterval(() => {
+      // The head observer already recovers every DOM-level loss; this slower tick
+      // only covers CSSOM disabling, which emits no mutation. Skip hidden pages.
+      if (!document.hidden) ensureChatStyles(document)
+    }, 1000)
     return () => {
       observer.disconnect()
       window.clearInterval(styleRecovery)

@@ -64,6 +64,10 @@ const client = await build({
   platform: 'browser',
   target: 'es2022',
   jsx: 'automatic',
+  // The shell parses this bundle on every start; minified output is ~43% smaller
+  // and still keeps the lazy registration shape the artifact check looks for.
+  minify: true,
+  legalComments: 'none',
   define: {
     'process.env.NODE_ENV': JSON.stringify('production'),
     'import.meta.env.MODE': JSON.stringify('production'),

@@ -691,7 +691,9 @@ export function DshChatWebSurface({ bridge, nativeBrowser }: PropsRuntime<'shell
       }
       return queued
     })
-    const timer = setInterval(()=>{if(Date.now()-lastPolled>=(Date.now()<fastPollingUntil ? 200 : 1200)) syncNavigation()},200)
+    // Navigation state is pushed by the guest adapter; this tick is only a
+    // safety net, so keep it slow when idle and faster while a document settles.
+    const timer = setInterval(()=>{if(Date.now()-lastPolled>=(Date.now()<fastPollingUntil ? 200 : 2000)) syncNavigation()},200)
     events.signal.addEventListener('abort', () => { clearInterval(timer); finishNavigationRefresh('网页已关闭，刷新未完成。'); stopCommands() }, { once: true })
     const navigate = (url: string) => {
       const revision = ++navigationRevision
@@ -835,7 +837,9 @@ export function DshChatWebSurface({ bridge, nativeBrowser }: PropsRuntime<'shell
         // Polling is best-effort; a closed guest simply stops exporting until remount.
       } finally { downloadPolling = false }
     }
-    const downloadTimer = setInterval(() => { void pollDownloads() }, 500)
+    // Downloads arrive only from a user gesture and the guest keeps the result
+    // until it is read, so an idle second is enough and halves the wakeups.
+    const downloadTimer = setInterval(() => { void pollDownloads() }, 1000)
     events.signal.addEventListener('abort', () => {
       clearInterval(downloadTimer)
       try { if (approvedOrigin()) void Promise.resolve(current.executeJavaScript(websiteDownloadScript('dispose'))).catch(() => {}) } catch { /* the guest is already gone */ }

@@ -1622,3 +1622,9 @@ live 证据：`cordis_inspect` 在当前 rc.4 宿主上查到唯一挂载行 `in
 用户截图：品牌只剩「dee」，切换器选中态纯白。两处根因——① `DshChatWordmark` 用 `viewBox="0 0 102 24"` 外层 svg 包官方词标，而 0.3 字母画幅是 156×24（起点 26），外层视口压到 102 单位只剩三个字母；② 0.3 的品牌按钮是 `flex:1 1 0; min-width:0`，切换器一占位就被压到 46.5px。修复：外层换成不重设 viewBox 的 102×24 裁切 span（官方 svg 按 156×24 原始比例渲染，只露字母），并用 `:has()` 给原生 logo row 的品牌按钮 136px 下限（24 徽标+102 词标+8 内距，rail 收起态不套用）；切换器在真实 logo row 上按「两个完整标签 + gap」与可用容量比较，放不下自动退化为图标并在 row 变宽后恢复文字（合成 fixture 行不参与，继续测文字截断）；选中态改用主题 token（`bg-layer-3` + `label-primary`）。
 
 实机复核（0.3.0-rc.4）：品牌 136、`scrollWidth===clientWidth` 不再裁切，词标 102×24 完整（右 147 ≤ 152），切换器 72px 图标态在行内；选中色最终采用 DSH 主题的 `accent`/`accent-ink` 配对（`rgb(167,192,128)` + `rgb(39,46,51)`，与原生选中会话行一致），中途试过的 `bg-layer-3`（65,75,80）与轨道对比过低被用户否决。截图 `tmp/brand-row-letters.png`、`tmp/brand-row-accent.png`。回归：typecheck、release:prepare/分发 40 文件、presentation（仅剩既有控件高度）、brand-notice、switcher-alignment、sidebar-022、bootstrap、sidebar-scroll、search-guard、title-stability、website-new-layout 全绿；sidebar-rows 仍只有既有 32px 行高项。
+
+### 2026-12-19 / 性能体检：bundle 压缩与轮询降频（0.1.1，未发布）
+
+实测：`lib/client.js` 1268.7 KB（gzip 209.2 KB）**未压缩**，其中 zod 占 740.7 KB（单独打包 `import {z} from 'zod'` + 两个 schema 即此数）；Host `require('zod')` 132 ms；常驻轮询为样式恢复 250 ms、导航 200/1200 ms、下载 500 ms，均为跨进程 `executeJavaScript`。
+
+改动：client 构建加 `minify: true` + `legalComments: 'none'` → 716.1 KB / gzip 163.5 KB（−43.6% / −21.8%）；样式恢复 1000 ms 且隐藏时跳过；导航空闲 2000 ms；下载 1000 ms。验证：typecheck、release:prepare（40 文件）、check:artifact、check:distribution、website-bootstrap、website-downloads、website-guest、sidebar-022 通过；实机 reload 后切换器正常。后续：事件驱动的下载/导航、zod/mini 或按需注册、`retain` 默认策略。

@@ -39,6 +39,31 @@
 实机复核（运行中的 0.3.0-rc.4 宿主页面）：品牌按钮 136px、`scrollWidth === clientWidth`（不再裁切），词标 102×24 完整落在按钮内（右 147 ≤ 152），切换器 72px 图标态、右缘 232 在行内（行右 272），选中态为 `rgb(167,192,128)`/`rgb(39,46,51)`（与原生选中行一致），未选中保持透明 + 主体文字色；截图见 `tmp/brand-row-letters.png`、`tmp/brand-row-accent.png`。收起 rail（56px）时不注入切换器，与既有行为一致。
 回归：`pnpm typecheck`、`release:prepare`/分发 40 文件、presentation（仅剩既有控件高度项）、brand-notice、switcher-alignment、sidebar-022、website-bootstrap、sidebar-scroll、search-guard、title-stability、website-new-layout 全绿；`sidebar-rows` 仍只有既有的 32px 行高项。文档同步：中英 README 的切换器条目补了「窄侧栏自动图标」。
 
+### 2026-12-19 性能体检与第一轮优化
+
+实测（不是估算）：
+
+- `lib/client.js` 原来 **1268.7 KB（gzip 209.2 KB）未压缩**，26900 行、550 段注释；V8 冷编译约 18–19 ms。
+- 其中 **zod ≈ 740.7 KB（58%）**：单独打包 `import { z } from 'zod'` + 两个最小 schema 就是 740.7 KB（minify 443.3 KB）。client 侧只用到一次 `authorizationSchema.parse`（`acceptAuthorization`），其余 schema 都在 Host。
+- Host 侧 `require('zod')` 实测 **132 ms**，而 Host 入口在应用启动时就会加载 `protocol.ts`。
+- 常驻轮询：品牌样式恢复 `250 ms`（主窗口，HARNESS 也存在）、导航同步 `200 ms`（快速窗）或 `1200 ms`、下载轮询 `500 ms`；每次都要跨进程 `executeJavaScript`。另有 11 个 MutationObserver（其中若干覆盖 guest 文档子树）。
+
+本轮已改（行为不变的部分）：
+
+- **client 构建开启 minify + 去掉 legal comments** → `lib/client.js` **716.1 KB（−43.6%）/ gzip 163.5 KB（−21.8%）**；`check:artifact` 与 `check:distribution` 仍通过，实机 reload 后切换器正常渲染。
+- 样式恢复轮询 250 → **1000 ms**，并在 `document.hidden` 时跳过（`doc.head` 的 MutationObserver 已覆盖 DOM 层丢失，轮询只兜底 CSSOM 禁用）。
+- 导航同步空闲间隔 1200 → **2000 ms**（快速窗仍是 200 ms）。
+- 下载轮询 500 → **1000 ms**（guest 会把结果留到被读取，见 `website-downloads`）。
+
+验证：`pnpm typecheck`、`release:prepare`、`check:website-bootstrap`、`check:website-downloads`、`check:website-guest`、`check:sidebar-022` 全绿。
+
+未做、需要决策或更大改动：
+
+1. **下载与导航改成事件驱动**：guest 已经有 console 标记通道（导出选择器就是用它回报的），可以让下载/导航变化只在发生时发一条标记，Host 仅在收到标记后短窗轮询，空闲 IPC 从「每秒 1–2 次」降到接近 0。
+2. **zod 体积**：typert 注册表用 `z.toJSONSchema()` 投影我们的 codec schema（`materializeSchema` → registry），所以不能换成手写校验；可行方向是 `zod/mini`（需逐条改写 7 个 schema 并验证投影结果）或让 client 只注册 Host 实际用到的那部分，预计还能降 **~400–500 KB**。
+3. **内存**：`websiteLifetime` 默认 `retain`，HARNESS 下 guest 仍常驻（一个完整 chat.deepseek.com 应用）。改成默认 `delayed`（例如 120 s）能把「不开 CHAT 也占内存」降下来，但会让再次进入 CHAT 需要重载——属产品取舍，等用户决定。
+4. **Host 启动 132 ms 的 zod 加载**：只有把 protocol 的 schema 构造改为懒加载才能省掉；typert 的 `create()` 是同步的，需要单独的实验。
+
 ## 2026-12-12 仓库规范化：换行、忽略与索引
 
 用户要求「先规范一下 git 的配置，把不该提交的先忽略掉」。三项：
