@@ -12,7 +12,7 @@ export const chatStyles = String.raw`
 .dsh-chat-navigation button:focus-visible,.dsh-chat-brand-control button:focus-visible,.dsh-chat-main-anchor button:focus-visible,.dsh-chat-web-surface button:focus-visible{outline:2px solid #4d6bfe;outline-offset:3px}
 .dsh-chat-modes{display:flex;align-items:center;gap:2px;border:0;padding:3px;margin:0;border-radius:9px;background:var(--dsw-alias-interactive-bg-hover,#e7e9ed);min-width:0;width:max-content}
 .dsh-chat-modes button{padding:6px 9px;border:0;background:transparent;border-radius:6px;color:inherit;font-size:10px;font-weight:650;letter-spacing:.35px;white-space:nowrap;cursor:pointer;min-height:27px}
-.dsh-chat-modes button[aria-pressed="true"]{background:#fff;color:#242832;box-shadow:0 1px 3px #151e2f15}
+.dsh-chat-modes button[aria-pressed="true"]{background:var(--dsw-alias-accent,#fff);color:var(--dsw-alias-accent-ink,#242832);box-shadow:none}
 .dsh-chat-modes:disabled{opacity:.42}.dsh-chat-modes:disabled button{cursor:not-allowed}
 .dsh-chat-mode-compact .dsh-chat-modes{flex-direction:column;width:30px;gap:3px}.dsh-chat-mode-compact .dsh-chat-modes button{width:24px;padding:4px 2px}
 [data-dsh-chat-brand-fill="identity"]{flex:1;width:100%}
@@ -27,8 +27,12 @@ html[data-dsh-chat-mode="chat"] [data-sidebar-scrollport]{grid-template-rows:0 0
 .dsh-chat-brand-name{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%;flex:1;width:100%}
 [data-dsh-chat-brand-fill="brand"]{flex:0 0 auto;min-width:max-content}
 .dsh-chat-brand-wordmark{display:block;flex:0 0 102px;min-width:102px;width:102px;height:24px;overflow:hidden}
-.dsh-chat-brand-wordmark svg{display:block;width:156px;max-width:none;height:24px}
+.dsh-chat-brand-wordmark svg{display:block;width:156px;height:24px;max-width:none}
 .dsh-chat-brand-control-host{display:flex;align-items:center;justify-content:flex-end;width:auto;min-width:0;height:24px;flex:1 1 auto;margin-left:auto;margin-right:calc(var(--dsh-sidebar-paint-inset, 3px) + 1px);-webkit-app-region:no-drag}
+/* DSH 0.3 gives the brand button min-width:0, so the text control could squeeze
+   the wordmark down to "dee". Keep the native lockup at its content width in
+   the expanded sidebar; the rail keeps its mark-only sizing. */
+[class*="logoRow"]:not([class*="collapsed"]):has(> .dsh-chat-brand-control-host) > button:first-child{min-width:136px}
 .dsh-chat-brand-control{position:relative;width:100%;min-width:0;height:24px;pointer-events:auto;display:flex;align-items:center;-webkit-app-region:no-drag}
 .dsh-chat-brand-control .dsh-chat-modes{height:23px;min-height:23px;max-height:23px;padding:1px;border-radius:8px;gap:0;overflow:hidden}
 .dsh-chat-brand-control .dsh-chat-mode-wrap{display:flex;justify-content:flex-end;width:100%;min-width:0;max-width:100%}

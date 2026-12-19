@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom'
 import { createElement, useCallback, useEffect, useRef, useState } from 'react'
-import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { DesktopBrowserBridge, DesktopBrowserReservation } from '@deepseek-ai/dsh-client-ui-sidebar-browser/types'
 import { DshChatStyles, useDshChat, type DshChatBridgeProps, type WebsiteNotice } from './ui.js'
 import { translate } from './i18n.js'
@@ -882,7 +882,7 @@ export function DshChatWebSurface({ bridge, nativeBrowser }: PropsRuntime<'shell
   const guestUsable=presentationReady && !projectionError && state.websiteAuthenticationStatus!=='signed-out' && state.websiteAuthenticationStatus!=='signing-out' && !logoutError
   const websiteStatusMessage=state.webError || (logoutError ? state.websiteSessionError : projectionError)
     || (nativeBrowser===undefined ? '需要提供官方浏览器能力的 DSH 桌面版。' : state.websiteAuthenticationStatus==='signing-out' ? '正在清除登录记忆并退出官网。' : externalSignIn ? '请在登录页面完成登录，完成后会自动返回 DeepSeek。' : 'CHAT 使用独立的官网登录，登录后自动同步账号和官网对话。')
-  return createPortal(<section id="dsh-chat-website-surface" className="dsh-chat-web-surface" aria-label={t("DeepSeek 官网网页")} aria-hidden={!visible || rect?.inert} {...(rect?.inert ? { inert: '' } : {})} style={{
+  return createPortal(<section id="dsh-chat-website-surface" className="dsh-chat-web-surface" aria-label={t("DeepSeek 官网网页")} aria-hidden={!visible || rect?.inert} inert={rect?.inert || undefined} style={{
     zIndex: inSettings ? 0 : 14,
     visibility: visible ? 'visible' : 'hidden',
     display: (inSettings || state.mode==='chat') && rect ? 'flex' : 'none',
@@ -905,7 +905,8 @@ export function DshChatWebSurface({ bridge, nativeBrowser }: PropsRuntime<'shell
         className: 'dsh-chat-webview',
         // Keep the normal 0.2.7 focus attributes; only concealed, unsafe content
         // is inert, so it cannot retain keyboard/Tab interaction behind an error.
-        inert: guestUsable && !rect?.inert ? undefined : '',
+        // React 19 gives `inert` boolean semantics, so an empty string would clear it.
+        inert: guestUsable && !rect?.inert ? undefined : true,
         style: { opacity: guestUsable ? 1 : 0, pointerEvents: guestUsable ? undefined : 'none' },
         name: activeReservation.native.lease,
         partition: activeReservation.native.partition,

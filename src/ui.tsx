@@ -1,9 +1,9 @@
 import { createPortal } from 'react-dom'
 import { createElement, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { BrandWordmark, IconSearchOutlineRegular, IconCloseFillRegular, IconNewChatOutlineRegular, IconPanelLeftOutlineRegular, IconRefreshOutlineRegular, IconRightUpOutlineRegular, IconWarningOutlineRegular, IconLoadingOutlineRegular, IconEllipsisOutlineRegular, IconEditOutlineRegular, IconPinOutlineRegular, IconShareOutlineRegular, IconTrashOutlineRegular, Menu, Modal, Button, Input, IconChevronDownOutlineRegular, Tooltip, Switch, Toast, IconChevronsUpDownOutlineRegular, IconDownloadOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+import { BrandWordmark, IconSearchOutlineRegular, IconCloseFillRegular, IconNewChatOutlineRegular, IconPanelLeftOutlineRegular, IconRefreshOutlineRegular, IconRightUpOutlineRegular, IconWarningOutlineRegular, IconLoadingOutlineRegular, IconEllipsisOutlineRegular, IconEditOutlineRegular, IconPinOutlineRegular, IconShareOutlineRegular, IconTrashOutlineRegular, Menu, Modal, Button, Input, IconChevronDownOutlineRegular, Tooltip, Switch, Toast, IconChevronsUpDownOutlineRegular, IconDownloadOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ComponentType } from 'react'
-import type { StoredEntry } from '@deepseek-ai/dsh-client-ui-slots'
-import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { StoredEntry } from '@deepseek-ai/dsh-client-ui-slots/client'
+import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ReactNode } from 'react'
 import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
@@ -145,12 +145,11 @@ function PanelIcon() {
   </svg>
 }
 
-/** rc.2's official wordmark includes its HARNESS badge in the SVG artwork.
- * Crop only our own presentation to the DeepSeek lettering (x=26..128). */
+/** Official 0.3 wordmark (letters only). 0.3 draws the lettering 156 units wide
+ * with the "HARNESS" badge after x=130; the span clips to the 102px lettering
+ * box, so no wrapper viewBox may re-scale it (that is what cut it to "dee"). */
 function DshChatWordmark() {
-  return <svg className="dsh-chat-brand-wordmark" width="102" height="24" viewBox="0 0 102 24" aria-hidden="true">
-    <BrandWordmark includeMark={false} size={24} />
-  </svg>
+  return <span className="dsh-chat-brand-wordmark"><BrandWordmark includeMark={false} size={24} /></span>
 }
 
 /** Icon-mode artwork; swap either SVG to restyle the switcher without touching layout. */
@@ -174,11 +173,33 @@ export function DshChatModeSelector({ bridge, state, compact = false }: DshChatB
   const preferences = state.switchPreferences ?? DEFAULT_SWITCH_PREFERENCES
   // An unrecognized shell keeps the icon layout: the text pills would compete
   // with the native brand row and push the wordmark out of view.
-  const icon = preferences.switchStyle === 'icon' || state.sidebarAdapted === false
+  // A text pair also cannot always share the native brand row: at the default
+  // 280px sidebar the two complete labels do not fit next to the wordmark, and
+  // truncating one to "HARN…" is worse than the compact icons. The staging
+  // effect demotes on a real capacity shortfall; this one restores the text
+  // pills only after the row grows, so the two layouts cannot flip-flop.
+  const [denseBrand, setDenseBrand] = useState(false)
+  const densified = useRef<{ width: number } | null>(null)
+  const icon = preferences.switchStyle === 'icon' || state.sidebarAdapted === false || denseBrand
   const wrap = useRef<HTMLDivElement>(null)
   const group = useRef<HTMLFieldSetElement>(null)
   const firstButton = useRef<HTMLButtonElement>(null), secondButton = useRef<HTMLButtonElement>(null)
   const firstLabel = useRef<HTMLSpanElement>(null), secondLabel = useRef<HTMLSpanElement>(null)
+  useLayoutEffect(() => {
+    const seat = wrap.current?.closest('.dsh-chat-brand-control-host')
+    const row = seat?.parentElement
+    if (!seat || !row) return
+    const evaluate = () => {
+      if (preferences.switchStyle === 'icon') { densified.current = null; setDenseBrand(false); return }
+      if (densified.current === null) return
+      if (row.clientWidth <= densified.current.width) return
+      densified.current = null
+      setDenseBrand(false)
+    }
+    const observer = new ResizeObserver(evaluate)
+    observer.observe(row)
+    return () => observer.disconnect()
+  }, [preferences.switchStyle, state.sidebarAdapted])
   // Fixed-width labels only after the browser has measured real content and
   // available space; nothing here polls coordinates or touches the host shell.
   useLayoutEffect(() => {
@@ -197,6 +218,13 @@ export function DshChatModeSelector({ bridge, state, compact = false }: DshChatB
       range.detach()
       return width
     }
+    // The injected seat is our row child; its parent is the shell's brand row.
+    // Only that real logo row demotes to icons: synthetic fixtures keep the
+    // requested text pills and exercise truncation directly.
+    const seat = host.closest('.dsh-chat-brand-control-host')
+    const row = seat?.parentElement ?? null
+    const shellRow = row !== null && /(?:^|\s)[\w-]*logoRow(?:\s|$)/.test(row.className)
+    const seatWidth = () => row?.clientWidth ?? host.clientWidth
     const apply = () => {
       frame = 0
       if (icon) { release(); return }
@@ -214,6 +242,15 @@ export function DshChatModeSelector({ bridge, state, compact = false }: DshChatB
       const iconWidth = Math.ceil(padding + MODE_ICON_SIZE)
       const natural: [number, number] = [textWidth(labels[0]) + padding, textWidth(labels[1]) + padding]
       if (!(natural[0] > 0) || !(natural[1] > 0)) { release(); return }
+      // The shell brand row cannot always hold both complete labels next to the
+      // wordmark: fall back to the compact icons instead of truncating a label
+      // to "HARN…". The fallback latches until the row grows (see below).
+      if (capacity < natural[0] + natural[1] + gap && shellRow) {
+        release()
+        densified.current = { width: seatWidth() }
+        setDenseBrand(true)
+        return
+      }
       const shortIndex = natural[0] <= natural[1] ? 0 : 1
       const shortNatural = Math.max(natural[shortIndex], iconWidth)
       const longNatural = Math.max(natural[1 - shortIndex], shortNatural)
@@ -370,10 +407,11 @@ function DshChatConversationRow({bridge, item, selected, disabled, onRename, lan
   const [open, setOpen] = useState(false)
   const pinned = /^(置顶|Pinned|Pin)$/i.test(item.group)
   useLayoutEffect(() => { if (disabled) setOpen(false) }, [disabled])
+  const anchorRef = useRef<HTMLButtonElement>(null)
   return <div className="dsh-chat-conversation-item" data-selected={selected || undefined} data-menu-open={open || undefined}>
     <button type="button" className="dsh-chat-conversation-row" title={item.title} aria-current={selected ? 'page' : undefined} disabled={disabled} onDoubleClick={onRename} onClick={()=>bridge.commandWebsite({type:'open',href:item.href})}>{item.title}</button>
-    <Menu open={open && !disabled} portal closeOnPointerLeave onClose={()=>setOpen(false)} anchor={
-      <button type="button" className="dsh-chat-conversation-more dsh-chat-icon-button" aria-label={t('更多操作：{title}').replace('{title}',item.title)} aria-haspopup="menu" aria-expanded={open} disabled={disabled} onClick={()=>setOpen(value=>!value)}><IconEllipsisOutlineRegular size={16}/></button>
+    <Menu open={open && !disabled} portal closeOnPointerLeave onClose={()=>setOpen(false)} anchorRef={anchorRef} anchor={
+      <button ref={anchorRef} type="button" className="dsh-chat-conversation-more dsh-chat-icon-button" aria-label={t('更多操作：{title}').replace('{title}',item.title)} aria-haspopup="menu" aria-expanded={open} disabled={disabled} onClick={()=>setOpen(value=>!value)}><IconEllipsisOutlineRegular size={16}/></button>
     } items={[
       {id:'rename',label:t('重命名'),icon:<IconEditOutlineRegular size={16}/>},
       {id:pinned ? 'unpin' : 'pin',label:t(pinned ? '取消置顶' : '置顶'),icon:<IconPinOutlineRegular size={16}/>},
@@ -442,6 +480,7 @@ export function DshChatChatNavigation({ bridge, wide, expandSidebar }: PropsRunt
   const [query, setQuery] = useState('')
   const [searching, setSearching] = useState(false)
   const [exportOpen, setExportOpen] = useState(false)
+  const exportAnchor = useRef<HTMLButtonElement>(null)
   const searchRoot = useRef<HTMLDivElement>(null)
   const searchInput = useRef<HTMLInputElement>(null)
   const searchButton = useRef<HTMLButtonElement>(null)
@@ -520,7 +559,7 @@ export function DshChatChatNavigation({ bridge, wide, expandSidebar }: PropsRunt
             {searching && <button type="button" className="dsh-chat-search-clear" aria-label={t("关闭官网对话搜索")} onClick={event=>{event.stopPropagation();closeSearch()}}><IconCloseFillRegular/></button>}
           </div>
         </div>
-        <div className="dsh-chat-search-actions"><Menu open={exportOpen && !workspaceExportDisabled} portal align="end" closeOnPointerLeave onClose={()=>setExportOpen(false)} anchor={<button type="button" className="dsh-chat-icon-button" aria-label={t("导出当前对话到工作区")} title={t("导出当前对话到工作区")} aria-haspopup="menu" aria-expanded={exportOpen} disabled={workspaceExportDisabled} onClick={()=>setExportOpen(value=>!value)}><IconDownloadOutlineRegular size={14}/></button>} items={exportItems} onSelect={onExportSelect}/><Tooltip label={t("在浏览器中打开")} delayMs={500}><button type="button" className="dsh-chat-icon-button" aria-label={t("在浏览器中打开")} disabled={!state.modeEnabled || !state.desktopAvailable} onClick={()=>openWebsiteExternally(navigation.selectedHref ?? 'https://chat.deepseek.com/')}><IconRightUpOutlineRegular size={14}/></button></Tooltip><Tooltip label={t(refreshing ? '正在刷新官网对话列表…' : '刷新官网对话列表')} delayMs={500}><button type="button" className="dsh-chat-icon-button" aria-label={t("刷新官网对话列表")} aria-busy={refreshing} disabled={refreshDisabled} onClick={()=>bridge.refreshWebsiteNavigation()}><IconRefreshOutlineRegular size={14} className={refreshing ? 'dsh-chat-refreshing' : undefined}/></button></Tooltip></div>
+        <div className="dsh-chat-search-actions"><Menu open={exportOpen && !workspaceExportDisabled} portal anchorRef={exportAnchor} align="end" closeOnPointerLeave onClose={()=>setExportOpen(false)} anchor={<button ref={exportAnchor} type="button" className="dsh-chat-icon-button" aria-label={t("导出当前对话到工作区")} title={t("导出当前对话到工作区")} aria-haspopup="menu" aria-expanded={exportOpen} disabled={workspaceExportDisabled} onClick={()=>setExportOpen(value=>!value)}><IconDownloadOutlineRegular size={14}/></button>} items={exportItems} onSelect={onExportSelect}/><Tooltip label={t("在浏览器中打开")} delayMs={500}><button type="button" className="dsh-chat-icon-button" aria-label={t("在浏览器中打开")} disabled={!state.modeEnabled || !state.desktopAvailable} onClick={()=>openWebsiteExternally(navigation.selectedHref ?? 'https://chat.deepseek.com/')}><IconRightUpOutlineRegular size={14}/></button></Tooltip><Tooltip label={t(refreshing ? '正在刷新官网对话列表…' : '刷新官网对话列表')} delayMs={500}><button type="button" className="dsh-chat-icon-button" aria-label={t("刷新官网对话列表")} aria-busy={refreshing} disabled={refreshDisabled} onClick={()=>bridge.refreshWebsiteNavigation()}><IconRefreshOutlineRegular size={14} className={refreshing ? 'dsh-chat-refreshing' : undefined}/></button></Tooltip></div>
       </header>
       <div className="dsh-chat-navigation-list-area">
       <div className="dsh-chat-navigation-list">

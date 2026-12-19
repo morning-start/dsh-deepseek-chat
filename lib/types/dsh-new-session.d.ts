@@ -24,6 +24,10 @@ export interface DshWebviewShortcutOptions {
  * is active, redirect its New Session binding to a website conversation and
  * keep the remaining DSH desktop shortcuts out of the website. Every other
  * input path (and HARNESS mode) is left untouched.
+ *
+ * The 0.3 key router still exposes `ctx.shortcuts.registry.dispatch`, but no
+ * guide documents its gesture context, so this adapter matches the older
+ * `source: 'webview'` marker and passes everything else straight through.
  * @returns disposer restoring the registry, or null when the surface is absent.
  */
 export declare function takeOverDshWebviewShortcuts(registry: DshShortcutRegistry | undefined, options: DshWebviewShortcutOptions): (() => void) | null;

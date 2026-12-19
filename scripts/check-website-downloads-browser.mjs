@@ -4,6 +4,7 @@ import { spawn } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { chromePath } from './chrome-path.mjs'
 
 // Real production download gate with synthetic public DOM shapes. CDP mouse
 // input yields trusted clicks; this is not an Electron or live-site acceptance.
@@ -13,7 +14,7 @@ const html = `<!doctype html><html><head><meta charset="utf-8"><style>html,body{
 const expected = 13
 const prefix = path.join(tmpdir(), 'dsh-website-downloads-')
 const profile = await mkdtemp(prefix)
-const chrome = process.env.CHROME_PATH || (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome')
+const chrome = chromePath()
 const child = spawn(chrome, ['--headless=new', '--no-first-run', '--no-default-browser-check', '--disable-background-networking', '--disable-component-update', '--disable-extensions', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] })
 let socket
 const timeout = setTimeout(() => { console.error('Website download fixture timed out'); child.kill('SIGKILL'); process.exitCode = 1 }, 40000)

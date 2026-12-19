@@ -2,7 +2,7 @@
  * Adapt only the view hook; never mutate the host request store or actions. */
 import { createElement, useCallback, useRef } from 'react'
 import type { ComponentType } from 'react'
-import type { StoredEntry } from '@deepseek-ai/dsh-client-ui-slots'
+import type { StoredEntry } from '@deepseek-ai/dsh-client-ui-slots/client'
 
 export function guardHarnessSearchReplay(entry: StoredEntry): (() => void) | null {
   // Identify the workspace browser by its stable registration facts only: the

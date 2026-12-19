@@ -2,6 +2,43 @@
 
 > 本文件只记录**当前**状态与最近一轮工作；历史候选细节见 [handoff-archive](handoff-archive.md)，按阶段的工作记录见 [worklog](worklog.md)，需求/架构/路线见 [requirements](requirements.md)、[architecture](architecture.md)、[roadmap](roadmap.md)。
 
+## 2026-12-16 适配 DSH 0.3.0-rc.3 客户端契约（0.1.1，未发布）
+
+用户要求「适配新的 dsh 插件要求」。运行中的 DSH 由 `$DSH_INSTALL_DIR/package.json` 与 `dsh --version` 双向确认为 **0.3.0-rc.3**；旧声明 `>=0.2.x <0.2.3-0` 会让插件在导入前被拒（`dsh_plugin_release check` 的 `release:compatibility` 直接报 `running 0.3.0-rc.3`）。只改版本号不足以放行，因此按官方升级指南做了四处迁移：
+
+- **版本与依赖**：`engines.dsh`、3 个 DSH peers 统一 `^0.3.0-rc.3`，`engines.node` 跟官方 `^24.22.3 || >=26.13.1`，cordis peer `^4.2.1`；全部 DSH 开发 SDK 升到 0.3.0-rc.3（含 cordis 4.2.1、schemastery 3.20.1），React/React DOM 与 `@types/react(-dom)` 升到 19。
+- **模块边界（guide `v0.2.3-alpha.2/client-packages-dynamic-plugins`）**：`ui-slots`/`ui-primitives` 在 0.3 是 `immediately` 动态插件包，包根只剩空 Host 入口。值/类型导入改成 `<包名>/client`，`dsh.client.external` 只列 `@deepseek-ai/dsh-client-ui-primitives/client`，baseline 收回 6 个键；`scripts/client-contract.mjs`、`build.mjs`、`check-artifact.mjs` 及其 9 个 fixture 解析器/import 正则同步。
+- **React 19（guide `react-19-client-runtime`）**：`inert` 变布尔属性——`<section>` 与 `<webview>` 的交互锁由 `inert=""` 改为 `true`，否则抽屉打开时 guest 仍可获焦（bootstrap fixture 的「drawer interaction lock」项在改动后先红后绿）。
+- **SDK 契约检查**：`SlotRegistry` 0.3 起由 renderer 包导出，`check:sdk-contracts` 改为依次执行官方 ui-slots 与 renderer 的真实浏览器工厂再取注册表；11 项断言（含设置图标座、`shell.*`/`main` slot、Browser bridge）全部通过，说明插件的 slot 用法未被 0.3 破坏。
+- **工具可移植性**：无头 fixture 在未设 `CHROME_PATH` 时按平台标准安装位置探测 Chrome（新增 `scripts/chrome-path.mjs`，替换 10 处 `google-chrome` 硬编码）。本机此前这些检查一律 `spawn google-chrome ENOENT`。
+
+**本轮验证结果**
+
+- 官方门禁：`dsh_plugin_check` 0 fail / 3 既有 warn / 19 pass；`dsh_project_check` 12/12；`dsh_plugin_release check` 11/11（无阻塞项）。
+- `dsh_plugin_release rehearse` 在沙盒 `rc3-check` 完成真实 tarball 安装与组合；随后 `dsh_sandbox start` + `dsh_plugin_ui` 断言：页面无控制台错误、`#root` 挂载、切换器渲染且 **HARNESS 为默认、无桌面桥时 fieldset disabled、CHAT 未被选中**。沙盒为 `dsh web` 形态，没有 Electron webview。
+- 项目回归：`pnpm typecheck`；`release:prepare` + `check:distribution`（40 编译文件 / 4 共享模块）；`check:compatibility`（17×4）；`check:sdk-contracts`（11）；`check:window-contracts` / `check:website-links` / `check:website-guest`（14）/ `check:website-export` / `check:website-header` / `check:website-text-avatar`（40）/ `check:sidebar-scroll` / `check:switcher-alignment` / `check:sidebar-022` 全绿；`check:website-bootstrap`（74 项，无失败）+ `--negative-control` 通过；`check:website-header --negative-control` 通过；`check:window-recognition-headless --quick`（119 项，exit 0）；`check:website-downloads` 全绿。
+- **仍红（均为既有、与本轮无关）**：`check:sidebar-rows` 的「row height matches the native 32px session row」（Windows 字体/几何）；`check-presentation-settings-browser` 的「settings inputs, selects and buttons share one control height」——0.3 官方 `Button.md` 是 36px、`Input` wrap 32px，而插件设置区用自有 `--dsh-chat-control-height:34px` 归一到 34，fixture 的替身按 36px 渲染。修这条需要改视觉规格（34→36）并同步 fixture 期望，属产品决定，本轮未动。
+- 实机未验证：桌面端重开后 CHAT/HARNESS 实际切换、官网登录与登录记忆、原生拖拽/圆角、另存为对话框、以及 CHAT 内 primary+N 是否仍被接管（0.3 的 gesture context 不再文档化 `source:'webview'`，适配器现对未知 context 透传）。
+
+**状态**：`package.json` 仍为 `0.1.1`——注意 npm 上**已存在** 0.1.1（2026-12-12 发布，0.2 契约构建），本轮 0.3 适配与它同号不同内容，**下次发布必须用 0.1.2**；按规则开发期不因改动加号，改号随发布进行。`lib/` 已按新源码重建；Git 已提交（见 worklog）。只读取证副本移出仓库到 `%TEMP%\dsh-deepseek-chat-reference-0.3.0-rc.3\` 与 `%TEMP%\dsh-deepseek-chat-sdk-0.3.0-rc.3\`——放在 `artifacts/` 里会让 `docs:links`/`inject:declared`/`depends:bare-name` 扫描第三方 README 与源码并误报。
+
+**rc.4 复核（2026-12-19）**：重新开工时运行版本已是 **0.3.0-rc.4**（`Runtime.getVersion` 与 `dsh --version` 一致），声明 `^0.3.0-rc.3` 仍放行，rc.4 的官方升级索引没有 `v0.3.0-rc.3` 条目（即 rc.3→rc.4 无文档化插件面变更）。据此把开发 SDK 与 `check:sdk-contracts` 的 pin 升到 0.3.0-rc.4，重跑 `pnpm typecheck`、`check:sdk-contracts`（11 项）、`check:compatibility`（17×4）、`release:prepare`/`check:distribution`（40 文件/4 模块）全绿；其余回归矩阵在 rc.4 上逐条复跑：window-contracts、sidebar-022、website-links、website-guest、website-export、website-header、website-bootstrap（含负对照）、website-downloads、brand-notice、switcher-alignment、sidebar-scroll、website-text-avatar、website-new-layout、title-stability、sidebar-search-guard、header 负对照、window-recognition --quick（119 项）全部 exit 0；仍红的只有既有两项（sidebar-rows 32px 行高、presentation 控件高度 34 vs 36）。
+- **live Inspect（rc.4 宿主）**：`Config.listConfigs(name='@morning-start/dsh-deepseek-chat')` 返回唯一挂载行 `include:deepseek-chat`，`status: schema`、`packageDir` 指向本仓库，投影 schema 即本插件 `SwitchPreferences`（switchStyle/switchOrder/chatLabel/websiteReleaseDelay/exportReasoning）。这说明 bundle 在 rc.4 上被接受并实际挂载，不是只过了版本门禁。
+- **真实宿主页面**：`ego_dsh_open` 打开运行中宿主的 Web UI 后，`fieldset.dsh-chat-modes` 可见且唯一，HARNESS `aria-pressed=true`、CHAT `false`；因为该页面是普通浏览器（无 `dshDesktop` 桥），切换按钮按设计 disabled。Electron 窗口内（有桥）的 CHAT 切换、官网登录与拖拽仍待用户完整重开后验收。
+- 本轮没有改动功能语义：仅 SDK pin、`check:sdk-contracts` 的版本常量与文档同步；`lib/` 因 `package.json` 变更重建（产物内容不变，manifest 版本/哈希更新）。
+
+### 2026-12-19 修复品牌词标被裁成「dee」与选中态白块
+
+用户在桌面端截图报两处：左上角品牌被裁到只剩「dee」，CHAT/HARNESS 选中态是纯白块。定位与修复：
+
+- **词标被裁**：`DshChatWordmark` 用一个 `viewBox="0 0 102 24"` 的外层 svg 包住官方 `BrandWordmark`（0.3 的字母画幅是 156×24，起点 x=26），外层视口把画幅压到 102 单位，于是只剩前三个字母。另外官方品牌按钮在 0.3 是 `flex:1 1 0; min-width:0`，只要旁边的切换器占位，它就会被压到 46.5px——单纯放大词标并不能解决。
+  改法：外层改成不重设 viewBox 的裁切 `span`（102×24，`overflow:hidden`），官方 svg 按 156×24 原始比例渲染，正好只露出字母（不含 0.3 的 HARNESS 徽标）；再用 `[class*="logoRow"]:not([class*="collapsed"]):has(> .dsh-chat-brand-control-host) > button:first-child{min-width:136px}` 给品牌一个下限（24 徽标 + 102 词标 + 8 内距），rail 收起态不套用。
+- **切换器挤占**：`280px` 侧栏放不下「完整词标 + 两个完整文字标签」。切换器宽度逻辑改为在真实 logo row 上检测 `capacity < 两个标签自然宽 + gap`，放不下就自动退化为图标（`denseBrand`），并在 row 变宽后才恢复文字；`sidebarAdapted === false` 仍强制图标。合成 fixture 的行不是原生 `logoRow`，保持文字以便继续测截断逻辑。控制座位由 `flex:1 1 auto` 保持不变，座位宽度仍由行给出，容量计算不依赖按钮自身宽度。
+- **选中态白块**：原先 `background:#fff` 在深色主题里像浅色泄漏；中途换成 `bg-layer-3`（65,75,80）又几乎和轨道（rgba(73,81,86,.5) 叠侧栏 ≈ 59,68,72）分不开，等于“没有选中”。最终改用 DSH 自己的选中配对 `--dsw-alias-accent` / `--dsw-alias-accent-ink`——与原生选中会话行实测完全一致（`rgb(167,192,128)` + `rgb(39,46,51)`），深浅主题都由主题提供，不再自造颜色。
+
+实机复核（运行中的 0.3.0-rc.4 宿主页面）：品牌按钮 136px、`scrollWidth === clientWidth`（不再裁切），词标 102×24 完整落在按钮内（右 147 ≤ 152），切换器 72px 图标态、右缘 232 在行内（行右 272），选中态为 `rgb(167,192,128)`/`rgb(39,46,51)`（与原生选中行一致），未选中保持透明 + 主体文字色；截图见 `tmp/brand-row-letters.png`、`tmp/brand-row-accent.png`。收起 rail（56px）时不注入切换器，与既有行为一致。
+回归：`pnpm typecheck`、`release:prepare`/分发 40 文件、presentation（仅剩既有控件高度项）、brand-notice、switcher-alignment、sidebar-022、website-bootstrap、sidebar-scroll、search-guard、title-stability、website-new-layout 全绿；`sidebar-rows` 仍只有既有的 32px 行高项。文档同步：中英 README 的切换器条目补了「窄侧栏自动图标」。
+
 ## 2026-12-12 仓库规范化：换行、忽略与索引
 
 用户要求「先规范一下 git 的配置，把不该提交的先忽略掉」。三项：

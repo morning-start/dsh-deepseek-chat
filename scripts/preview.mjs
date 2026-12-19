@@ -18,7 +18,7 @@ const result = await build({
     setup(plugin) {
       // Production uses DSH's shared baseline. Preview only needs its installed,
       // unchanged FishLogo/BrandWordmark; the whole library needs unrelated UI deps.
-      plugin.onResolve({ filter: /^@deepseek-ai\/dsh-client-ui-primitives$/ }, () => ({ path: 'FishLogo', namespace: 'preview-official-fish' }))
+      plugin.onResolve({ filter: /^@deepseek-ai\/dsh-client-ui-primitives(?:\/client)?$/ }, () => ({ path: 'FishLogo', namespace: 'preview-official-fish' }))
       plugin.onLoad({ filter: /.*/, namespace: 'preview-official-fish' }, async () => {
         const source = await readFile(require.resolve('@deepseek-ai/dsh-client-ui-primitives'), 'utf8')
         const regions = ['FishLogo', 'BrandWordmark', 'icons/shared-artwork', 'icons/index'].map(name => {

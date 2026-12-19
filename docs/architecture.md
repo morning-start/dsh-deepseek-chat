@@ -2,6 +2,8 @@
 
 ## 现行架构概览（2026-11-09）
 
+> **2026-12-16：目标宿主升到 DSH 0.3.0-rc.3。** 下文的版本号与「9 个 baseline 模块」等描述属于 0.2.x 阶段；现行值见本节末尾的「DSH 0.3 客户端契约」。
+
 - **Host（`src/index.ts` → `src/server.ts`）**：Cordis 插件，暴露 `dshDeepseekChat` 远程方法（授权、登录记忆、会话刷新等），经 typert/gateway 与 Client 通信；不清点或代理聊天内容。
 - **Client 控制器（`src/client.ts`）**：持有模式状态、授权代次、导航投影、viewpanel 几何、侧栏适配与设置表单；所有跨 guest 的数据都经最小投影（枚举/布尔/锚点几何），不导出正文。
 - **模式（`src/core/mode.ts`）**：CHAT/HARNESS 的进入/退出与主面板恢复；CHAT 由插件自有 slot 覆盖 main，不主动开关右栏。
@@ -21,6 +23,16 @@
 - **分享尺寸**：[website-header](../src/website-header.ts) 优先选择已验证标题行的唯一原生分享控件，排除隐藏重名按钮/歧义匿名图标。在桌面 `--l` 分支测量实际 SVG 与 padding（拒绝尚未提交的 `--xl`），只缓存有界几何。三种宽度共用一组采样几何：图标尺寸与 `.ds-button__background` 宽高取自桌面按钮，悬停背景以按钮中心对齐，避免官网按 `--xl` 断点放大。官网 tooltip（按钮外的“分享”文字）不受影响。不改颜色、点击目标或无障碍语义。已确认的原生行深度选择器让 React 换节点时也立即继承尺寸；不再强制任意20px。标题骨架行不能命中网站按钮组隐藏规则。
 - **异步结果**：导航、凭据恢复、下载完成都检查 owner/document/auth fence。迟到的旧 loadURL 错误、旧投影或导出结果不能跨文档/租约污染状态或触发保存。
 - **回归**：实际执行 controller 与生产 React Surface（唯一 fake lease + 事件计数），另测 realistic DIV/role/图标 wrapper 的1024/800/768/767/640/420/320/240尺寸与串行化命令。负对照仅在内存恢复旧尺寸依赖/去掉图标保护，测试须失败。依旧不将合成 DOM、模拟 Electron 事件或旧公开站点 bundle 称为当前线上/原生验收。
+
+### DSH 0.3 客户端契约（2026-12-16）
+
+0.3.0-rc.3 把三个 Client 包改成 `immediately` 动态插件包，并把客户端运行时换成 React 19；本插件据此做了三处结构性调整，其余分层不变：
+
+- **模块边界**：`@deepseek-ai/dsh-client-ui-slots` 与 `@deepseek-ai/dsh-client-ui-primitives` 的包根在 Node 里只剩空 `apply`，导出只在 `./client`。`src/ui.tsx`、`src/web-surface.tsx`、`src/search-replay-guard.ts` 的导入全部改成 `/client`；`dsh.client.external` 只声明 `@deepseek-ai/dsh-client-ui-primitives/client`（本次唯一被 require 的非 baseline 模块），baseline 收回为 `react`、`react/jsx-runtime`、`react-dom`、`react-dom/client`、`@deepseek-ai/cordis`、`@deepseek-ai/dsh-client-store`。`scripts/client-contract.mjs` 同表，`scripts/build.mjs` 会拒绝未声明的 require。
+- **组件身份**：`SlotRegistry` 在 0.3 由 `dsh-client-ui-renderer/client` 导出（注册表核心 `SlotCore` 仍在 ui-slots），`scripts/check-sdk-contracts.mjs` 因此先执行官方 ui-slots 工厂、再执行 renderer 工厂并注入前者的导出，取得真实 `SlotRegistry` 后跑原有 11 项图标座/契约断言；这证明插件的 `slots.register/inject/entries/subscribe` 用法在 0.3 注册表上仍成立。
+- **React 19 语义**：`inert` 成为布尔属性，`inert=""` 会被清空；网页容器 `<section>` 与 guest `<webview>` 的交互锁都改成布尔值（`website-bootstrap` fixture 的「抽屉只改 inert/命中」一项覆盖这点）。Slot 组件的 `useTheme`/`useMediaQuery`/`useMobile`/`useDocumentPortal` 由框架注入，插件不手工构造完整 props，故无需补 hook。
+- **版本准入**：`engines.dsh` 与 3 个 DSH peers 同为 `^0.3.0-rc.3`，`engines.node` 对齐官方 `^24.22.3 || >=26.13.1`，cordis peer `^4.2.1`；`scripts/check-compatibility.mjs` 用 17 个版本 × 4 字段验证放行 0.3.0-rc.3/0.3.x、排除 0.2.x 与 0.4.0。
+- **未改动**：CHAT/HARNESS 主链路、guest 生命周期、官网适配、登录记忆、导出/下载/外链、侧栏适配与提示浮层。CHAT 内 primary+N 仍走 `ctx.shortcuts.registry.dispatch` 接管，但 0.3 的 gesture context 不再文档化 `source:'webview'`，该适配器对未知 context 透传（行为可能退化为 DSH 默认，待桌面端实测）。
 
 > 以下按版本倒序记录各阶段机制、证据与限制；长期结论以本节概览与 [requirements](requirements.md) 为准。
 

@@ -11,7 +11,7 @@ const visualPrimitives=[
   'Menu','Modal','Button','Input','IconChevronDownOutlineRegular','Tooltip','Switch',
 ]
 const visualSdkFixture={name:'window-contracts-visual-sdk',setup(plugin){
-  plugin.onResolve({filter:/^@deepseek-ai\/dsh-client-ui-primitives$/},()=>({path:'visual-primitives',namespace:'window-contracts-fixture'}))
+  plugin.onResolve({filter:/^@deepseek-ai\/dsh-client-ui-primitives(?:\/client)?$/},()=>({path:'visual-primitives',namespace:'window-contracts-fixture'}))
   plugin.onLoad({filter:/.*/,namespace:'window-contracts-fixture'},()=>({
     contents:`const unused=()=>{throw new Error('Registration tests must not render the visual SDK')};export{${visualPrimitives.map(name=>`unused as ${name}`).join(',')}}`,loader:'js',
   }))

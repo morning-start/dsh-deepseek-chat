@@ -1598,3 +1598,27 @@ P1 交付后用户要求继续，按已拍板的「网页内复选框」形态�
 ### 2026-12-12 / 未发布：移除模式切换快捷键（0.1.1）
 
 用户要求删除模式切换快捷键。删除 `src/shortcuts.ts`、`src/website-shortcuts.ts`、三个偏好字段与 schema、设置页快捷键区块、宿主全局 keydown 与 guest capture 拦截器及 `dsh-chat-shortcut:*` 标记、26 条 `.dsh-chat-shortcut-*` 样式、两个检查脚本与两个单测/fixture；平台判断移到 `dsh-new-session.ts`，DSH 自己的 primary+N 新建会话路径保留。README 中英删掉快捷键章节与限制条目，requirements 增 0.1.1 变更记录，AGENTS 验证命令去掉已删脚本。验证：typecheck、release:prepare（40 编译文件）、check:website-export 76/76、check:website-bootstrap、check:window-contracts 通过；presentation 94 项中 1 项（控制高度 34px）为既有失败，与本改动无关。待实机：设置页无快捷键区块、切换按钮正常、CHAT 内 primary+N 仍新建官网会话。
+
+## 2026-12-16 适配 DSH 0.3.0-rc.3（0.1.1，未发布）
+
+运行版本确认为 0.3.0-rc.3（`dsh --version` 与 `$DSH_INSTALL_DIR/package.json` 一致），旧 `>=0.2.x <0.2.3-0` 声明被 `release:compatibility` 判为不兼容。按官方升级指南做了四项迁移，而不是只改号：
+
+1. **版本/依赖**：`engines.dsh` 与 3 个 DSH peers → `^0.3.0-rc.3`，`engines.node` → `^24.22.3 || >=26.13.1`，cordis peer `^4.2.1`；DSH 开发 SDK 全升 0.3.0-rc.3，React/React DOM 与类型升 19。
+2. **`<包名>/client`**：ui-slots/ui-primitives 变成 `immediately` 动态插件包，包根只剩空 `apply`；导入改 `/client`，`dsh.client.external` 只留 `@deepseek-ai/dsh-client-ui-primitives/client`，baseline 收回 6 个键。`client-contract`/`build`/`check-artifact` 与 9 个 fixture 解析器、import 提取正则同步。
+3. **React 19 `inert`**：`inert=""` 不再生效，`<section>` 与 `<webview>` 改用布尔值；bootstrap fixture 的抽屉交互锁项据此由红转绿。
+4. **SDK 契约**：`SlotRegistry` 0.3 归 renderer 包，`check-sdk-contracts` 改为加载官方 ui-slots+renderer 两个浏览器工厂再取注册表，11 项通过。
+5. **工具**：新增 `scripts/chrome-path.mjs`，未设 `CHROME_PATH` 时探测标准安装位置，替换 10 处 `google-chrome` 硬编码（本机此前全部 ENOENT）。
+
+验证：`dsh_plugin_check` 0 fail/3 warn、`dsh_project_check` 12/12、`dsh_plugin_release check` 11/11；`rehearse` 在沙盒 `rc3-check` 安装+组合成功，`dsh_plugin_ui` 断言无控制台错误、`#root` 挂载、切换器渲染且 HARNESS 默认/无桥时 disabled/CHAT 未选中；`pnpm typecheck`；`release:prepare` 40 编译文件/4 模块；compat 17×4；sdk 11；export/header/guest/links/window-contracts/text-avatar/sidebar-scroll/switcher/sidebar-022/downloads 全绿；bootstrap 74 项与 header 负对照通过；window-recognition --quick 119 项 exit 0。仍红：sidebar-rows 的 32px 行高与 presentation 的「同一控件高度」（0.3 官方 Button 36px vs 插件 34px）——均为既有问题，后者需产品决定是否改视觉规格。未动 Git；只读取证副本移出仓库到 `%TEMP%`，因为放进 `artifacts/` 会让 `docs:links`/`inject:declared` 扫描第三方源码而误报。
+
+### 2026-12-19 / rc.4 复核（0.1.1，未发布）
+
+重新开工时运行版本已升到 **0.3.0-rc.4**（`Runtime.getVersion` 与 `dsh --version` 一致）；rc.4 的官方升级索引没有 `v0.3.0-rc.3` 条目，说明 rc.3→rc.4 没有文档化的插件面变更，声明 `^0.3.0-rc.3` 继续放行两者。把开发 SDK（15 个 `@deepseek-ai/dsh-*`）与 `check:sdk-contracts` 的版本常量从 rc.3 升到 rc.4，重跑 typecheck（无错）、sdk 契约 11 项、compat 17×4、release:prepare/分发 40 文件/4 模块全绿；回归矩阵逐条在 rc.4 上复跑（window-contracts、sidebar-022、links、guest、export、header、bootstrap+负对照、downloads、brand-notice、switcher、sidebar-scroll、text-avatar、new-layout、title-stability、search-guard、recognition --quick 119 项）全部 exit 0，仍红只有既有的 sidebar-rows 32px 与 presentation 控件高度。
+
+live 证据：`cordis_inspect` 在当前 rc.4 宿主上查到唯一挂载行 `include:deepseek-chat`（`status: schema`、`packageDir` 指向本仓库，投影 schema 即 `SwitchPreferences`），说明 bundle 被接受并实际挂载；`ego_dsh_open` 打开同一宿主的 Web UI 后 `fieldset.dsh-chat-modes` 唯一可见、HARNESS `aria-pressed=true`、CHAT `false`，因该页面是普通浏览器（无 `dshDesktop` 桥）按钮按设计 disabled。Electron 窗口内的 CHAT 切换、官网登录、拖拽仍待用户重开验收。
+
+### 2026-12-19 / 修复品牌词标裁切与选中态白块（0.1.1，未发布）
+
+用户截图：品牌只剩「dee」，切换器选中态纯白。两处根因——① `DshChatWordmark` 用 `viewBox="0 0 102 24"` 外层 svg 包官方词标，而 0.3 字母画幅是 156×24（起点 26），外层视口压到 102 单位只剩三个字母；② 0.3 的品牌按钮是 `flex:1 1 0; min-width:0`，切换器一占位就被压到 46.5px。修复：外层换成不重设 viewBox 的 102×24 裁切 span（官方 svg 按 156×24 原始比例渲染，只露字母），并用 `:has()` 给原生 logo row 的品牌按钮 136px 下限（24 徽标+102 词标+8 内距，rail 收起态不套用）；切换器在真实 logo row 上按「两个完整标签 + gap」与可用容量比较，放不下自动退化为图标并在 row 变宽后恢复文字（合成 fixture 行不参与，继续测文字截断）；选中态改用主题 token（`bg-layer-3` + `label-primary`）。
+
+实机复核（0.3.0-rc.4）：品牌 136、`scrollWidth===clientWidth` 不再裁切，词标 102×24 完整（右 147 ≤ 152），切换器 72px 图标态在行内；选中色最终采用 DSH 主题的 `accent`/`accent-ink` 配对（`rgb(167,192,128)` + `rgb(39,46,51)`，与原生选中会话行一致），中途试过的 `bg-layer-3`（65,75,80）与轨道对比过低被用户否决。截图 `tmp/brand-row-letters.png`、`tmp/brand-row-accent.png`。回归：typecheck、release:prepare/分发 40 文件、presentation（仅剩既有控件高度）、brand-notice、switcher-alignment、sidebar-022、bootstrap、sidebar-scroll、search-guard、title-stability、website-new-layout 全绿；sidebar-rows 仍只有既有 32px 行高项。

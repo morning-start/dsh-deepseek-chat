@@ -4,12 +4,13 @@ import {spawn} from 'node:child_process'
 import {tmpdir} from 'node:os'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
+import { chromePath } from './chrome-path.mjs'
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..')
 const code=(await build({absWorkingDir:root,entryPoints:['tests/browser/sidebar-022.fixture.js'],bundle:true,write:false,format:'iife',platform:'browser',target:'chrome130'})).outputFiles[0].text
 const html=`<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'"></head><body><script>${code.replaceAll('</script','<\\/script')}</script></body></html>`
 const prefix=path.join(tmpdir(),'dsh-sidebar-022-'),profile=await mkdtemp(prefix)
-const chrome=process.env.CHROME_PATH || (process.platform==='darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome')
+const chrome=chromePath()
 const child=spawn(chrome,['--headless=new','--no-sandbox','--disable-gpu','--no-first-run','--no-default-browser-check','--disable-background-networking','--disable-component-update','--disable-extensions','--remote-debugging-port=0',`--user-data-dir=${profile}`,'about:blank'],{stdio:['ignore','ignore','pipe']})
 let socket
 const timeout=setTimeout(()=>{console.error('Sidebar 0.2.2 fixture timed out');child.kill('SIGKILL');process.exitCode=1},25000)

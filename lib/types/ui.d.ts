@@ -1,4 +1,4 @@
-import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots';
+import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client';
 import type { ReactNode } from 'react';
 import { guardHarnessSearchReplay } from './search-replay-guard.js';
 import type { WebsiteFile } from './website-downloads.js';
@@ -118,29 +118,29 @@ export declare function DshChatStyles(): null;
 export declare function DshChatSettingsIcon({ size }: {
     size: number;
     active: boolean;
-}): import("react/jsx-runtime").JSX.Element;
+}): import("react").JSX.Element;
 export declare function DshChatModeSelector({ bridge, state, compact }: DshChatBridgeProps & {
     readonly state: DshChatViewState;
     readonly compact?: boolean;
-}): import("react/jsx-runtime").JSX.Element;
+}): import("react").JSX.Element;
 /** Keep interactive controls in the sidebar row, outside its decorative/new-chat brand. */
 /** DSH 0.2.2-rc.3 exposes the new-session row as an official HOC slot. In CHAT
  * the native action is consumed before it can start a HARNESS session; the
  * child stays the shipped button so layout and hover behaviour are untouched. */
 export declare function DshChatNewSessionAction({ bridge, children }: DshChatBridgeProps & {
     children?: ReactNode;
-}): import("react/jsx-runtime").JSX.Element;
-export declare function DshChatBrandName({ bridge }: PropsRuntime<'sidebar.brand.name'> & DshChatBridgeProps): import("react/jsx-runtime").JSX.Element;
+}): import("react").JSX.Element;
+export declare function DshChatBrandName({ bridge }: PropsRuntime<'sidebar.brand.name'> & DshChatBridgeProps): import("react").JSX.Element;
 /** DOM siblings remain React descendants of the Windows New Session brand. */
-export declare function DshChatBrandControl({ bridge }: DshChatBridgeProps): import("react/jsx-runtime").JSX.Element;
+export declare function DshChatBrandControl({ bridge }: DshChatBridgeProps): import("react").JSX.Element;
 /** One transient system banner per load while the sidebar adapter cannot prove
  * this DSH shell. It disappears by itself and never persists a dismissal. */
-export declare function DshChatCompatibilityToast({ bridge }: DshChatBridgeProps): import("react/jsx-runtime").JSX.Element | null;
+export declare function DshChatCompatibilityToast({ bridge }: DshChatBridgeProps): import("react").JSX.Element | null;
 /** Only the middle browsing region changes; the shipped shell and Settings stay mounted. */
 export { guardHarnessSearchReplay };
-export declare function DshChatChatNavigation({ bridge, wide, expandSidebar }: PropsRuntime<'sidebar.workspaces'> & DshChatBridgeProps): import("react/jsx-runtime").JSX.Element;
+export declare function DshChatChatNavigation({ bridge, wide, expandSidebar }: PropsRuntime<'sidebar.workspaces'> & DshChatBridgeProps): import("react").JSX.Element;
 /** Measures only this plugin's own element; website content lives in the retained overlay. */
-export declare function DshChatChatPanel({ bridge }: PropsRuntime<'main'> & DshChatBridgeProps): import("react/jsx-runtime").JSX.Element;
+export declare function DshChatChatPanel({ bridge }: PropsRuntime<'main'> & DshChatBridgeProps): import("react").JSX.Element;
 /** Same public primitive icons, geometry and tooltip behavior as native rc.2 chrome. */
-export declare function DshChatLeadingControls({ bridge }: PropsRuntime<'shell.leading'> & DshChatBridgeProps): import("react/jsx-runtime").JSX.Element;
-export declare function DshChatChatSettings({ bridge, close }: PropsRuntime<'settings.section'> & DshChatBridgeProps): import("react/jsx-runtime").JSX.Element;
+export declare function DshChatLeadingControls({ bridge }: PropsRuntime<'shell.leading'> & DshChatBridgeProps): import("react").JSX.Element;
+export declare function DshChatChatSettings({ bridge, close }: PropsRuntime<'settings.section'> & DshChatBridgeProps): import("react").JSX.Element;

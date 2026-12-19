@@ -1,4 +1,5 @@
 import { mkdtemp, rm } from 'node:fs/promises'
+import { chromePath } from './chrome-path.mjs'
 import { spawn } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -8,7 +9,7 @@ import { startWindowRecognitionFixture, WINDOW_RECOGNITION_CASES } from './check
 // This does NOT claim to exercise Electron guest compositing or native OS dragging.
 const prefix=path.join(tmpdir(),'dsh-window-corners-')
 const profile=await mkdtemp(prefix)
-const chrome=process.env.CHROME_PATH || (process.platform==='darwin'?'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome':'google-chrome')
+const chrome=chromePath()
 const child=spawn(chrome,['--headless=new','--no-sandbox','--disable-gpu','--no-first-run','--no-default-browser-check','--disable-background-networking','--disable-component-update','--disable-extensions','--remote-debugging-port=0',`--user-data-dir=${profile}`,'about:blank'],{stdio:['ignore','ignore','pipe']})
 let socket,fixture
 const timeout=setTimeout(()=>{console.error('Window corner regression timed out');child.kill('SIGKILL');process.exitCode=1},150000)

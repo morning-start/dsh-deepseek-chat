@@ -1,4 +1,4 @@
-import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots';
+import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client';
 import type { DesktopBrowserBridge } from '@deepseek-ai/dsh-client-ui-sidebar-browser/types';
 import { type DshChatBridgeProps } from './ui.js';
 /** Read only the product's documented origin-scoped Browser capability. */

@@ -14,7 +14,7 @@ Current version **0.1.0** (first release) · Built for **DSH Desktop** · The we
 
 ## Highlights
 
-- **One-click CHAT / HARNESS switching** next to the brand mark, with the website's conversations, pins and date groups in the sidebar.
+- **One-click CHAT / HARNESS switching** next to the brand mark, with the website's conversations, pins and date groups in the sidebar. When the sidebar is too narrow for both full text labels, the switcher falls back to icons so the wordmark is never squeezed.
 - **Website caching**: keep, delay-release or release immediately, trading switch speed against Developer Tools (F12).
 - **Attachment downloads**: code blocks, images and common attachments can be saved locally; external links open in your browser.
 - **Native look**: language, theme and text size follow DSH.
@@ -47,6 +47,8 @@ Two typical cases:
 4. Switch to **HARNESS** whenever you need your previous panels back.
 
 ## Install
+
+> Requires **DSH Desktop 0.3.0-rc.3 or newer in the 0.3.x line**. Older DSH releases are refused by the plugin compatibility check, and other major versions need a fresh port.
 
 ### From npm (current release)
 

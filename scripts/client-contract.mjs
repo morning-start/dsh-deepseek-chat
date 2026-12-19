@@ -1,16 +1,12 @@
-// DSH 0.2.0-rc.2 (639ed015397290b3745d163aafe02ffee4aa3f84), 0.2.1-rc.1/rc.2/rc.3,
-// and 0.2.2-rc.1 SDKs (official client-web/lib/index.js module table).
-// The newer shipped Client bundles retain these shared-module keys:
-// packages/client/web/src/platform.ts and packages/client/tsdown.client.ts.
-// Use exact module-table keys; externalizing the whole namespace can emit
-// require calls for modules the shell does not supply.
+// DSH 0.3 shell module table: these identities are statically linked by the
+// Web shell. uislots/uiprimitives are no longer baseline in 0.3 — they are
+// `immediately` dynamic plugin packages registered under `<package>/client`,
+// so a plugin that requires them must list that specifier in
+// `dsh.client.external` instead (see guides v0.2.3-alpha.2).
 export const baselineModules = [
   'react', 'react/jsx-runtime', 'react-dom', 'react-dom/client',
   '@deepseek-ai/cordis',
   '@deepseek-ai/dsh-client-store',
-  '@deepseek-ai/dsh-client-ui-slots',
-  '@deepseek-ai/dsh-client-ui-primitives',
-  '@deepseek-ai/dsh-client-ui-dockkit',
 ]
 
 const inlineSafe = /^(?:@deepseek-ai\/dsh-(?:file-reference|session|llm|tools|brand|deque|output-retention|typert-protocol|util-crypto|util-values|util-workspace-path)(?:\/|$)|@deepseek-ai\/dsh-token-meter\/client$|@deepseek-ai\/dsh-native-command\/types$|@deepseek-ai\/dsh-host-open-in-app\/shared$|@deepseek-ai\/dsh-plugin-manager\/registry$|@deepseek-ai\/dsh-agent-preset-registry\/display$|@deepseek-ai\/dsh-api-workspace-controller\/default-workspace$|@deepseek-ai\/dsh-spill-policy\/notice$)/

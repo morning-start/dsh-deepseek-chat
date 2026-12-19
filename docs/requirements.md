@@ -8,9 +8,21 @@
 - 外链交给系统默认浏览器。附件保存覆盖用户可信点击的下载：Mermaid 导出（SVG/PNG/源码）、普通代码块「下载」、带下载语义的按钮、`a[download]`、图片与常见二进制附件（pdf/office/zip/音视频等，≤16 MB），在 guest 内读取后经官方 `ctx.fileActions` 保存；无用户手势的程序化下载、iframe 内下载、右键另存为、文件上传对话框与语音权限仍受宿主限制。
 - 插件自有 UI（切换器、设置页、提示浮层）与宿主风格一致、可撤回，不改宿主安装包或核心 DOM；任何未实机验证的能力必须标注“待验证”。
 - 进入 CHAT、打开会话或新建会话后自动聚焦官网输入框（含网页数据加载完成后）；不提供模式切换快捷键（2026-12-12 按用户要求移除），只用切换按钮切换。
-- 支持范围：`0.2.0-rc.2 || >=0.2.1-rc.1 <0.2.2-0 || >=0.2.2-rc.1 <0.2.3-0`；2.2 早期预发与 0.2.3 及以上需重新适配。
+- 支持范围：`^0.3.0-rc.3`（0.3.0-rc.3 起的 0.3.x 线）；0.2.x 与 0.4.0 及以上需重新适配。
 
 > 以下按版本倒序记录**需求变更**（新在上）；长期要求以上文为准，实现与证据见 [architecture](architecture.md)，当前状态见 [handoff](handoff.md)。
+
+## 0.1.1 / 适配 DSH 0.3 客户端契约（2026-12-16）
+
+用户要求「适配新的 dsh 插件要求」。按运行中的 DSH **0.3.0-rc.3** 与其升级指南处理，不只改版本号：
+
+- **兼容声明**：`engines.dsh` 与 3 个 DSH peers 统一为 `^0.3.0-rc.3`，`engines.node` 对齐官方 `^24.22.3 || >=26.13.1`，`@deepseek-ai/cordis` peer 升到 `^4.2.1`；开发 SDK 全部升到 0.3.0-rc.3，React/React DOM 与类型升到 19。
+- **客户端导入**：`ui-slots`、`ui-primitives` 在 0.3 是 `immediately` 动态插件包，包根只是空 Host 入口，因此值/类型导入改为 `<包名>/client`，并把 `@deepseek-ai/dsh-client-ui-primitives/client` 作为唯一非 baseline 请求写进 `dsh.client.external`；React/React DOM/Cordis/client-store 仍是 baseline，不再把 ui-slots/ui-primitives 当 baseline。
+- **React 19**：`inert` 变成布尔属性（`inert=""` 不再生效），网页容器与 guest 的交互锁改用布尔值；`PropsRuntime<'shell.overlay'>` 等类型的必填标准 props 由框架提供，插件不自行构造。
+- **共享模块名**：`dsh.client.external` 与产物校验、fixture 解析器、import 提取正则同步到 `/client` 形态；`check:sdk-contracts` 改为加载官方 ui-slots 与 renderer 的真实浏览器工厂，从 renderer 取得 `SlotRegistry`（0.3 起该类归 renderer 包）。
+- **工具可用性**：无头 fixture 在未设 `CHROME_PATH` 时按平台标准安装位置探测 Chrome（新增 `scripts/chrome-path.mjs`），不再要求 PATH 里有 `google-chrome`。
+- **不改的行为**：CHAT/HARNESS 语义、官网登录与登录记忆、导出、下载、外链、侧栏适配判定和自有提示浮层全部保持不变；不新增豁免、不私有打包 React/Cordis、不改宿主文件。
+- **rc.4 复核（2026-12-19）**：运行版本升到 0.3.0-rc.4，官方索引没有 rc.3→rc.4 的插件面指南；开发 SDK 与 `check:sdk-contracts` 的 pin 升到 rc.4，声明仍是 `^0.3.0-rc.3`（同时覆盖 rc.3/rc.4）。功能语义不变。
 
 ## 0.1.1 / 移除模式切换快捷键（2026-12-12）
 

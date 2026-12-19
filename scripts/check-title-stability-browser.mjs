@@ -4,13 +4,14 @@ import { spawn } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { chromePath } from './chrome-path.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const code = (await build({ absWorkingDir: root, entryPoints: ['tests/browser/title-stability.fixture.js'], bundle: true, write: false, format: 'iife', platform: 'browser', target: 'chrome130' })).outputFiles[0].text
 const html = (await readFile(path.join(root, 'tests/browser/title-stability.fixture.html'), 'utf8')).replace('/* FIXTURE_SCRIPT */', code.replaceAll('</script', '<\\/script'))
 const tempPrefix = path.join(tmpdir(), 'dsh-title-stability-')
 const profile = await mkdtemp(tempPrefix)
-const chrome = process.env.CHROME_PATH || (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome')
+const chrome = chromePath()
 const child = spawn(chrome, ['--headless=new', '--no-sandbox', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--disable-background-networking', '--disable-component-update', '--disable-extensions', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] })
 let socket
 const timeout = setTimeout(() => { console.error('Title fixture timed out'); child.kill('SIGKILL'); process.exitCode = 1 }, 25000)

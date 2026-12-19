@@ -10,27 +10,45 @@ import { Context } from '@deepseek-ai/cordis'
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const require = createRequire(import.meta.url)
 const pkg = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'))
-const sdk = '0.2.2-rc.1'
+const sdk = '0.3.0-rc.4'
 for (const [name, version] of Object.entries(pkg.devDependencies)) {
   if (!name.startsWith('@deepseek-ai/dsh-')) continue
   assert.equal(version, sdk, `${name} must use the audited SDK`)
   assert.equal(JSON.parse(await readFile(require.resolve(`${name}/package.json`), 'utf8')).version, sdk)
 }
 
-// Execute the actual official Client factory, with the same shared identities
-// used by the shell, rather than a hand-written SlotRegistry stand-in.
-const moduleKeys = ['react', 'react-dom', 'react-dom/client', 'react/jsx-runtime',
-  '@deepseek-ai/dsh-client-ui-slots', '@deepseek-ai/cordis']
-const modules = new Map(await Promise.all(moduleKeys.map(async name => [name, await import(name)])))
-let registration
-vm.runInNewContext(await readFile(require.resolve('@deepseek-ai/dsh-client-ui-renderer/client'), 'utf8'), {
-  window: { __ModuleLoader__: { load: value => { registration = value } } },
+// Execute the official Client factories, with the same shared identities the
+// Web shell supplies. ui-slots and ui-primitives are 0.3 `immediately` dynamic
+// plugin packages, so their exports come from the registered browser factory
+// instead of a Node import.
+const nodeModules = new Map(await Promise.all(['react', 'react-dom', 'react-dom/client', 'react/jsx-runtime',
+  '@deepseek-ai/cordis'].map(async name => [name, await import(name)])))
+async function loadRegistration(specifier) {
+  let registration
+  vm.runInNewContext(await readFile(require.resolve(specifier), 'utf8'), {
+    // Only standard scheduling/console globals: the bundle registers a lazy
+    // factory and mutates no host state.
+    window: { __ModuleLoader__: { load: value => { registration = value } } },
+    queueMicrotask, setTimeout, clearTimeout, console,
+  })
+  return registration
+}
+const slotsRegistration = await loadRegistration('@deepseek-ai/dsh-client-ui-slots/client')
+assert.equal(slotsRegistration.id, '@deepseek-ai/dsh-client-ui-slots')
+const slotsExports = slotsRegistration.factory(name => {
+  assert(nodeModules.has(name), `Unexpected shared-module request: ${name}`)
+  return nodeModules.get(name)
 })
-assert.equal(registration.id, '@deepseek-ai/dsh-client-ui-renderer')
-const { SlotRegistry } = registration.factory(name => {
-  assert(modules.has(name), `Unexpected shared-module request: ${name}`)
-  return modules.get(name)
+const rendererRegistration = await loadRegistration('@deepseek-ai/dsh-client-ui-renderer/client')
+assert.equal(rendererRegistration.id, '@deepseek-ai/dsh-client-ui-renderer')
+const rendererExports = rendererRegistration.factory(name => {
+  if (name === '@deepseek-ai/dsh-client-ui-slots/client') return slotsExports
+  assert(nodeModules.has(name), `Unexpected shared-module request: ${name}`)
+  return nodeModules.get(name)
 })
+// 0.3 moved the registry class into the renderer package.
+assert.equal(typeof rendererExports.SlotRegistry, 'function')
+const { SlotRegistry } = rendererExports
 const output = await build({ absWorkingDir: root, entryPoints: ['src/settings-icon.ts'],
   bundle: true, write: false, platform: 'node', format: 'esm', target: 'node22' })
 const { bindChatSettingsIconSlot, CHAT_SETTINGS_SECTION_ID } = await import(

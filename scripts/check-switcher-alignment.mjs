@@ -4,14 +4,15 @@ import { spawn } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { chromePath } from './chrome-path.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const ui = await readFile(path.join(root, 'src/ui.tsx'), 'utf8')
-const names = ui.match(/import \{([^}]+)\} from '@deepseek-ai\/dsh-client-ui-primitives'/)[1].split(',').map(name => name.trim())
+const names = ui.match(/import \{([^}]+)\} from '@deepseek-ai\/dsh-client-ui-primitives(?:\/client)?'/)[1].split(',').map(name => name.trim())
 const shim = 'import React from \'react\';\n' + names.map(name => name === 'Tooltip' ? 'export const Tooltip=({children})=>children;'
   : name === 'Button' ? 'export const Button=({children,...props})=>React.createElement(\'button\',props,children);'
   : `export const ${name}=()=>React.createElement('svg',{width:16,height:16,'aria-hidden':true});`).join('\n')
-const code = (await build({ absWorkingDir: root, entryPoints: ['tests/browser/switcher-alignment.fixture.js'], bundle: true, write: false, format: 'iife', platform: 'browser', target: 'chrome130', plugins: [{ name: 'native-primitives-stand-in', setup(plugin) { plugin.onResolve({ filter: /^@deepseek-ai\/dsh-client-ui-primitives$/ }, () => ({ path: 'primitives', namespace: 'fixture' })); plugin.onLoad({ filter: /.*/, namespace: 'fixture' }, () => ({ contents: shim, loader: 'js', resolveDir: root })) } }] })).outputFiles[0].text
+const code = (await build({ absWorkingDir: root, entryPoints: ['tests/browser/switcher-alignment.fixture.js'], bundle: true, write: false, format: 'iife', platform: 'browser', target: 'chrome130', plugins: [{ name: 'native-primitives-stand-in', setup(plugin) { plugin.onResolve({ filter: /^@deepseek-ai\/dsh-client-ui-primitives(?:\/client)?$/ }, () => ({ path: 'primitives', namespace: 'fixture' })); plugin.onLoad({ filter: /.*/, namespace: 'fixture' }, () => ({ contents: shim, loader: 'js', resolveDir: root })) } }] })).outputFiles[0].text
 // Geometry copied from the public 0.2.2 SidebarRoot CSS.
 const html = `<!doctype html><html><head><meta charset="utf-8"><style>
 body{margin:0;font:14px Arial;--dsw-specific-sidebar-fill:#202124;--dsw-alias-label-primary:#eee;--dsw-alias-border-l2:#333}
@@ -24,7 +25,7 @@ body{margin:0;font:14px Arial;--dsw-specific-sidebar-fill:#202124;--dsw-alias-la
 const expectedCases = (await readFile(path.join(root, 'tests/browser/switcher-alignment.fixture.js'), 'utf8')).match(/\bcheck\('/g).length
 const prefix = path.join(tmpdir(), 'dsh-switcher-alignment-')
 const profile = await mkdtemp(prefix)
-const chrome = process.env.CHROME_PATH || (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome')
+const chrome = chromePath()
 const child = spawn(chrome, ['--headless=new', '--no-first-run', '--no-default-browser-check', '--disable-background-networking', '--disable-component-update', '--disable-extensions', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] })
 let socket
 const timeout = setTimeout(() => { console.error('Switcher alignment fixture timed out'); child.kill('SIGKILL'); process.exitCode = 1 }, 30000)

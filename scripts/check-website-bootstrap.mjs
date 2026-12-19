@@ -93,7 +93,7 @@ const regression = { name: 'reintroduce-old-width-dependency-in-memory', setup(p
   })
 } }
 const fixture = await build({ absWorkingDir: root, entryPoints: ['tests/browser/website-bootstrap.fixture.js'], bundle: true, write: false, format: 'iife', platform: 'browser', define: { 'process.env.NODE_ENV': '"production"' }, plugins: [...(negative ? [regression] : []), { name: 'fixture-visual-sdk', setup(plugin) {
-  plugin.onResolve({ filter: /^@deepseek-ai\/dsh-client-ui-primitives$/ }, () => ({ path: 'primitives', namespace: 'fixture' }))
+  plugin.onResolve({ filter: /^@deepseek-ai\/dsh-client-ui-primitives(?:\/client)?$/ }, () => ({ path: 'primitives', namespace: 'fixture' }))
   plugin.onLoad({ filter: /.*/, namespace: 'fixture' }, () => ({ contents: "import {createElement} from 'react';" + primitives.map(name => `export const ${name}=({children,...props})=>createElement('span',props,children);`).join(''), loader: 'js', resolveDir: root }))
 } }] })
 const code = fixture.outputFiles[0].text.replaceAll('</script', '<\\/script')

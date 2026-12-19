@@ -9,6 +9,17 @@
 
 > 以下为按主题追加的取证记录（新在上）。
 
+## DSH 0.3.0-rc.3 适配依据（2026-12-16）
+
+- **运行版本**：`$DSH_INSTALL_DIR/package.json` 的 `@deepseek-ai/dsh` 为 `0.3.0-rc.3`（`dsh --version` 同值）；`resources/runtime/versions.json` 为 Node `24.22.3`、pnpm `11.28.5`；`dsh` 包 `engines.node` 为 `^24.22.3 || >=26.13.1`。
+- **升级指南（本机安装目录 `docs/upgrade-guide/README.md` 索引）**：本轮采用其中 4 条与插件所用面直接相关的条目——`v0.2.3-alpha.2/react-19-client-runtime`（客户端 React 18→19，`@types/react` ~19.3）、`v0.2.3-alpha.2/client-packages-dynamic-plugins`（`ui-slots`/`ui-primitives`/`ui-dockkit` 改为 `immediately` 动态插件包，推荐 `<包名>/client`，`dsh.client.external` 需列出请求的非 baseline 模块）、`v0.2.3-alpha.2/theme-standard-prop` 与 `responsive-standard-props`（Slot 标准 props 由框架注入，插件不手工构造，因此只需保证不覆盖）。跳过 CUA/USB/Office/Forge/会话存储/子 agent/终端等与插件无关条目。
+- **兼容判定**：`@deepseek-ai/dsh-app-boot@0.3.0-rc.3/lib/index.js`（`evaluatePluginCompatibility`/`unmetRequirements`，约 1398–1470 行）仍为「有 `engines.dsh` 则单独决定，否则逐个 DSH peer」，且 `semver.satisfies(..., { includePrerelease: true })`；因此声明 `^0.3.0-rc.3` 即可放行 0.3.0-rc.3/0.3.x 并排除 0.2.x 与 0.4.0。
+- **Client 模块表**：`@deepseek-ai/dsh-client-ui-slots@0.3.0-rc.3/lib/index.js` 的包根只是空 `apply`（`immediately` 行的 Host 入口），导出只在 `./client`；`SlotRegistry` 由 `@deepseek-ai/dsh-client-ui-renderer@0.3.0-rc.3/lib/client.js` 导出（`SlotCore` 仍在 ui-slots）。`dsh-client-shortcuts@0.3.0-rc.3/lib/client.js` 的 `ShortcutService`（`super(ctx,'shortcuts')`）仍持有 `this.registry = new ShortcutRegistry(...)`，`dispatch(gesture, context, consume)` 的 `context` 已按 `region`/`modal` 描述，不再文档化 `source: 'webview'`——插件按旧标记透传，不臆造新字段。
+- **控件尺寸**：`dsh-client-ui-primitives@0.3.0-rc.3` 的 `Button.md` 为 `height:36px`，`Input` wrap 为 `32px`；插件设置区仍以自有 `--dsh-chat-control-height:34px` 归一，`check-presentation-settings-browser` 的「同一控件高度」一项因此继续红（既有问题，非本轮回归）。
+- **只读取证位置**：按 ASAR 头部用 `ELECTRON_RUN_AS_NODE=1 $DSH_NODE_EXECUTABLE` 提取的官方包副本与 npm 同名版本对照表本轮移出仓库，放在本机 `%TEMP%\dsh-deepseek-chat-reference-0.3.0-rc.3\` 与 `%TEMP%\dsh-deepseek-chat-sdk-0.3.0-rc.3\`（`artifacts/` 内的源码树会让仓库的 `docs:links`/`inject:declared` 规则扫描第三方 README 与源码而误报）。
+- **实机范围**：本轮用 `dsh_plugin_release rehearse` 在 `rc3-check` 沙盒完成真实 tarball 安装与组合；`dsh_plugin_ui` 在该沙盒断言页面无控制台错误、`#root` 挂载、切换器渲染（HARNESS 默认、无桌面桥时 disabled）、以及 CHAT 未被选中。沙盒是 `dsh web` 形态，没有 Electron webview，因此 CHAT 模式、官网登录与原生窗口行为仍需桌面端实机验收。
+- **rc.4 复核（2026-12-19）**：运行版本变为 `0.3.0-rc.4`；rc.4 安装目录的 `docs/upgrade-guide/README.md` 仍从 `v0.3.0-rc.2` 开始，没有 `v0.3.0-rc.3` 段，即 rc.3→rc.4 无文档化的插件面变更。开发 SDK 与 `check:sdk-contracts` pin 升到 rc.4，`pnpm typecheck`、sdk 11 项、compat 17×4、分发 40 文件/4 模块全部通过。live `cordis_inspect`：`Config.listConfigs(name='@morning-start/dsh-deepseek-chat')` 返回 `include:deepseek-chat`（status `schema`、packageDir 为本仓库、schema 为 `SwitchPreferences`）；`Runtime.getVersion` 返回 `0.3.0-rc.4`。运行中宿主的 Web UI 里 `fieldset.dsh-chat-modes` 可见且唯一，HARNESS `aria-pressed=true`、CHAT `false`，普通浏览器无 `dshDesktop` 桥时 fieldset disabled。
+
 
 ## 0.2.8 npm公开分发核验（2026-10-27）
 
