@@ -55,13 +55,13 @@ Two typical cases:
 Enter in the DSH plugin installer:
 
 ```text
-@morning-start/dsh-deepseek-chat@0.1.0
+@morning-start/dsh-free-chat@0.2.0
 ```
 
 Or use the CLI:
 
 ```bash
-dsh plugin --profile desktop add @morning-start/dsh-deepseek-chat@0.1.0
+dsh plugin --profile desktop add @morning-start/dsh-free-chat@0.2.0
 ```
 
 ### From GitHub
@@ -166,5 +166,5 @@ Works with the latest **DSH Desktop 0.2.2 release line** (RCs and stable release
 Remove the plugin from the DSH plugin manager, or run:
 
 ```bash
-dsh plugin --profile desktop remove @morning-start/dsh-deepseek-chat
+dsh plugin --profile desktop remove @morning-start/dsh-free-chat
 ```
