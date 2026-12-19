@@ -1646,3 +1646,12 @@ live 证据：`cordis_inspect` 在当前 rc.4 宿主上查到唯一挂载行 `in
 ### 2026-12-19 / 侧栏 chrome 标记改为每次快照重算（疑似修复输入框按钮消失）
 
 用户反馈 CHAT 输入框缺少官网的上传/发送按钮。排查：隐藏规则只作用于被标记为 [data-dsh-chat-web-chrome] 的元素，标记条件要求 top<=72 的文本空图标行；该标记在临时布局下可能落到输入框工具行并一直保留到重载。修复：每次 snapshot 先清空 data-dsh-chat-web-chrome 再重算，并排除承载编辑器的行（	extarea/[contenteditable]/.ds-input/.ds-textarea 或 composer 祖先）。验证：bootstrap、new-layout（单跑）、guest、typecheck、release:prepare 通过。未在真实登录页确认按钮回归，待用户重载后复验。
+
+### 2026-12-19 / 包改名并发布 0.2.0（@morning-start/dsh-free-chat）
+
+- 包名 `@morning-start/dsh-deepseek-chat` → `@morning-start/dsh-free-chat`，版本 0.2.0；`cordis.patch.yml` 与两份 README 同步；内部 id/存储 key/DOM 标记仍为 `dsh-deepseek-chat`，老用户状态不丢（提交 `fafc0f4`）。
+- 旧包无法 unpublish（发布已超 72 小时），改为 deprecate；三个版本（0.0.0-stage / 0.1.0 / 0.1.1）提示 "Renamed to @morning-start/dsh-free-chat"。
+- 新包：`npm publish --access public` → 0.2.0，latest=0.2.0，shasum `3271d8e16d13f3b8a9b098a120cee2f881495fd8`，49 文件 / 139.9 kB。
+- trust：`npm trust github @morning-start/dsh-free-chat --file release.yml --repo morning-start/dsh-deepseek-chat --allow-publish` 成功（201，id `8679b99e-929f-4500-93ec-60f7862282e4`，permissions `createPackage`+`createStagedPackage`）。之后 tag 推送即走 OIDC。
+- 2FA 过程（供下次复用）：账号是安全密钥型、无 TOTP。非交互 shell 里 npm 把 `authUrl` 脱敏成 `auth/cli/***`；按 `dsh-plugin-npm` skill 的“非交互三步”，直接用会话 token POST registry 拿到响应体里的完整 `authUrl`/`doneUrl`，交给人确认，再轮询 `doneUrl` 取票据（`npm-otp`）重发请求。票据一次性、链接分钟级过期。
+- 注意：`v0.2.0` tag 不要补推（workflow 会重复发布 0.2.0 而失败）；下次 0.2.1 起用 tag 触发 OIDC。
