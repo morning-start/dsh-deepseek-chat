@@ -64,9 +64,14 @@ const client = await build({
   platform: 'browser',
   target: 'es2022',
   jsx: 'automatic',
-  // The shell parses this bundle on every start; minified output is ~43% smaller
-  // and still keeps the lazy registration shape the artifact check looks for.
-  minify: true,
+  // The shell parses this bundle on every start, but the guest scripts are sent
+  // to the webview through Function.prototype.toString(): identifier renaming or
+  // syntax folding leaves free names that do not exist inside the page
+  // (ReferenceError: <mangled> is not defined). Whitespace-only shrinking keeps
+  // those serialized functions executable, so never enable full minify here.
+  minifyWhitespace: true,
+  minifySyntax: false,
+  minifyIdentifiers: false,
   legalComments: 'none',
   define: {
     'process.env.NODE_ENV': JSON.stringify('production'),

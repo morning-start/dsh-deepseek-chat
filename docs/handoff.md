@@ -87,6 +87,8 @@
 
 未做：`websiteLifetime` 默认仍为 `retain`（内存大头，需产品决定）。
 
+**回归与修复（2026-12-19，同日）**：实测发现给 client 开 `minify: true` 会破坏所有经 `toString()` 注入 guest 的脚本——真实页面 eval 复现 `ReferenceError: vt is not defined`，CHAT 因此显示「界面识别失败」。已改为 whitespace-only 压缩（client 388.9 KB / gzip 91.1 KB），下载标记在函数内写字面量，并新增 `pnpm check:guest-scripts` 钉住构建选项与脚本形状。若要重新追求更小的 bundle，必须先停止用 `toString()` 传递 guest 脚本（改为显式源码字符串或独立注入文件），否则不要再开 minify。
+
 ## 2026-12-12 仓库规范化：换行、忽略与索引
 
 用户要求「先规范一下 git 的配置，把不该提交的先忽略掉」。三项：

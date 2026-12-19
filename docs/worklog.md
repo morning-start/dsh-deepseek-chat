@@ -1636,3 +1636,9 @@ live 证据：`cordis_inspect` 在当前 rc.4 宿主上查到唯一挂载行 `in
 ### 2026-12-19 / CHAT 轮询事件化（0.1.1，未发布）
 
 新增 `src/poll-scheduler.ts`（idle/fast/busy 策略，时钟可注入）与 `pnpm check:idle-ipc`（fake clock + 负对照）。导航轮询 2000 → 10000 ms，信号来自既有的 did-navigate-in-page/dom-ready/did-stop-loading，另加 notify 快窗；下载轮询 1000 → 10000 ms，由 guest 的 `dsh-chat-download:pending` 标记打开 250 ms 快窗（复用 console-message 通道）。空闲跨进程读从约 15 次/10 s 降到 2 次/10 s。window-drag 两个观察器合并（11 → 10 处）。bootstrap 的源码文本断言改指向 `navigationPoller.notify`。回归：typecheck、release:prepare 41 文件、distribution、protocol、downloads、bootstrap（含负对照）、guest、sidebar-022、window-contracts 通过；presentation 仅剩既有控件高度项。client 292.6 KB。
+
+### 2026-12-19 / 修复 CHAT「界面识别失败」（minify 回归）
+
+现象：重开 DSH 后 CHAT 显示「暂未识别官网界面」，侧栏列表为空。定位：client 构建开启 `minify: true` 后，注入 guest 的脚本是经 `Function.prototype.toString()` 序列化的函数体，标识符被改名后引用了页面里不存在的名字。真实页面复现（https://chat.deepseek.com/sign_in，直接 eval 生成的脚本）：未压缩版返回 `{"status":"sign-in",...}`；全量 minify 版抛 `ReferenceError: vt is not defined`（行 26）→ `adapt` 走 catch → `reportWebsiteNavigation(status:'unsupported')` → 界面识别失败。另发现 `WEBSITE_DOWNLOAD_PENDING_EVENT` 在 whitespace-only 构建里不会被内联，下载脚本会 ReferenceError。
+
+修复：client 构建改为 `minifyWhitespace: true` / `minifySyntax: false` / `minifyIdentifiers: false`（client 388.9 KB / gzip 91.1 KB，仍比最初 1268.7 KB 小 69%）；下载标记改为函数内字面量 `'dsh-chat-download:pending'`（注释说明必须与导出常量保持一致）。新增 `pnpm check:guest-scripts`：钉住构建选项（禁止全量 minify / 标识符改名 / 语法折叠）、断言命令脚本保留可读函数名且不含模块常量、断言下载脚本内联标记。验证：guest-scripts、bootstrap、downloads、guest、idle-ipc 全 0；typecheck、release:prepare（41 文件）通过。

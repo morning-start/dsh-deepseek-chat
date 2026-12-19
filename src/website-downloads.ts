@@ -120,7 +120,9 @@ export function manageWebsiteDownloads(doc: Document, origin: string, action: 'p
     if (result) { result = { kind: 'busy' }; return }
     pending = true
     // Pure marker, no payload: it only opens the Host's short fast window.
-    try { console.log(WEBSITE_DOWNLOAD_PENDING_EVENT) } catch { /* console unavailable */ }
+    // Must stay a literal: this function is serialized with toString(), so a
+    // module constant would be a ReferenceError inside the page.
+    try { console.log('dsh-chat-download:pending') } catch { /* console unavailable */ }
     const read = new AbortController()
     controller = read
     const timer = win.setTimeout(() => read.abort(), 8000)
