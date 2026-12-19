@@ -56,3 +56,9 @@
 - Did: 更新 `docs/handoff.md`、`docs/worklog.md`，注册 `check:idle-ipc`，提交。
 - Evidence: `check-project` 12 pass、`git diff --check` 0、提交哈希见 worklog。
 - Outcome: done
+
+## 6. 收尾
+
+- Saw: 计划 5 项，4 项 done；第 4 项（观察器 ≤6）按条目 4 修订为“11 → 10，且不做进一步合并”。
+- Evidence: `pnpm check:idle-ipc` → {passed:true, negativeControlCaught:true}；`--negative-control` exit 0；`check:website-downloads`=0、`check:website-bootstrap`=0、`check:website-guest`=0、`check:sidebar-022`=0、`check:window-contracts`=0、`check:protocol`=0、`check:distribution`=0、`check-project` 12 pass、`git diff --check`=0；client 292.6 KB；提交 1805a39。
+- Outcome: done（criterion 4 的 ≤6 未达成，已在 head 注明修订理由，不声称通过）
