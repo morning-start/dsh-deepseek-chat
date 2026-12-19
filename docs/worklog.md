@@ -1628,3 +1628,7 @@ live 证据：`cordis_inspect` 在当前 rc.4 宿主上查到唯一挂载行 `in
 实测：`lib/client.js` 1268.7 KB（gzip 209.2 KB）**未压缩**，其中 zod 占 740.7 KB（单独打包 `import {z} from 'zod'` + 两个 schema 即此数）；Host `require('zod')` 132 ms；常驻轮询为样式恢复 250 ms、导航 200/1200 ms、下载 500 ms，均为跨进程 `executeJavaScript`。
 
 改动：client 构建加 `minify: true` + `legalComments: 'none'` → 716.1 KB / gzip 163.5 KB（−43.6% / −21.8%）；样式恢复 1000 ms 且隐藏时跳过；导航空闲 2000 ms；下载 1000 ms。验证：typecheck、release:prepare（40 文件）、check:artifact、check:distribution、website-bootstrap、website-downloads、website-guest、sidebar-022 通过；实机 reload 后切换器正常。后续：事件驱动的下载/导航、zod/mini 或按需注册、`retain` 默认策略。
+
+### 2026-12-19 / zod 迁移到 zod/mini（0.1.1，未发布）
+
+`src/protocol.ts`、`src/website-session-store.ts` 改用 `zod/mini`（wire 语义不变），原因是全量 zod 独占 client bundle 740 KB、Host 启动 132 ms。结果：client 292.1 KB / gzip 79.0 KB（较最初 1268.7 KB 降 77%），V8 编译 18–19 ms → 4.8 ms，`require('zod/mini')` 55 ms。`tmp/protocol-probe.mjs` 15/15 通过，19 个 codec schema 经全量 zod 的 `toJSONSchema()` 投影成功。回归：typecheck、分发、artifact、sdk、guest、sidebar-022、brand-notice、bootstrap（含负对照）、downloads、presentation（仅既有控件高度项）通过；实机页面切换器正常。Host 侧新代码需重开 DSH 后才会生效。

@@ -67,6 +67,7 @@
 
 - engine 与 3 个 DSH peers 同值：`^0.3.0-rc.3`（放行 0.3.0-rc.3/rc.4 与 0.3.x 正式版；排除 0.2.x 与 0.4.0）。`engines.dsh` 存在时官方只用它判断，peers 仅作一致性；开发 SDK 必须落在同一范围，当前固定 **0.3.0-rc.4**（`check:sdk-contracts` 的 pin 同步该版）。不要写成裸 `<0.4`（官方按 `includePrerelease` 语义会误放行 `0.4.0-rc.*`）。
 - 0.3 的 Client 包根（`ui-slots`、`ui-primitives`）只是空 Host 入口，值/类型导入一律用 `<包名>/client`；非 baseline 模块必须在 `dsh.client.external` 里逐个列出，否则 `scripts/build.mjs` 会拒绝未声明的 require。React 19 下 `inert` 是布尔属性，空字符串等于清除。
+- **wire 校验一律用 `zod/mini`，不要 `import { z } from 'zod'`**：全量 zod 会给 client bundle 塞进约 740 KB，并在 Host 启动时多花约 130 ms。typert 注册表用全量 zod 的 `toJSONSchema()` 投影 codec schema，跨副本（mini ↔ 全量）实测可投影；改 schema 后必须跑 `pnpm check:protocol`（18 项：行为 + 19 个 schema 投影）。
 - 升级/适配时以官方精确版本分发与类型为准（本机 `app.asar` 为真实归档，需按头部解析读取，禁止整包 grep）。**不要把整棵第三方源码树放进 `artifacts/`**：`docs:links`/`inject:declared`/`depends:bare-name` 会扫描它并误报；`artifacts/` 只放 `*.tgz` 与 JSON 证据，解包后的参考树放到 `%TEMP%`（本轮在 `%TEMP%\dsh-deepseek-chat-reference-0.3.0-rc.3\`、`%TEMP%\dsh-deepseek-chat-sdk-0.3.0-rc.3\`）。没有 live Cordis Inspect 时，只能记录静态证据 + 合成/Node 回归，**不得写成实机验收**。
 - 不改宿主安装包、不覆写核心状态；插件只通过官方 Slot/服务与限定的公开 DOM 适配实现。
 
@@ -125,7 +126,7 @@ dsh_plugin_release check .
 ```bash
 pnpm typecheck
 pnpm release:prepare && pnpm check:distribution
-pnpm check:compatibility && pnpm check:sdk-contracts
+pnpm check:compatibility && pnpm check:sdk-contracts && pnpm check:protocol
 pnpm check:window-contracts && pnpm check:sidebar-022
 pnpm check:website-links && pnpm check:website-downloads
 pnpm check:brand-notice && pnpm check:switcher-alignment

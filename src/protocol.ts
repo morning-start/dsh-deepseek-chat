@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod/mini'
 import type {
   InvocationDescriptor, RemoteResult, RemoteStreamHandle, TypertRemoteContribution,
 } from '@deepseek-ai/dsh-typert-protocol'
@@ -28,45 +28,49 @@ export interface WebsiteSession {
 }
 
 export const WEBSITE_SESSION_ORIGIN = 'https://chat.deepseek.com' as const
-const identifier = z.string().min(1).max(512)
+/** zod/mini keeps the wire contract identical while bundling ~12x smaller than zod. */
+const identifier = z.string().check(z.minLength(1), z.maxLength(512))
 export const authorizationEpochSchema = identifier
 export const clientMetadataSchema = z.strictObject({
-  version: z.string().min(1).max(100), locale: z.string().min(1).max(100),
-  timezoneOffsetSeconds: z.number().int().min(-86_400).max(86_400),
-}) satisfies z.ZodType<DshChatClientMetadata>
+  version: z.string().check(z.minLength(1), z.maxLength(100)),
+  locale: z.string().check(z.minLength(1), z.maxLength(100)),
+  timezoneOffsetSeconds: z.number().check(z.int(), z.gte(-86_400), z.lte(86_400)),
+}) satisfies z.ZodMiniType<DshChatClientMetadata>
 export const authorizationSchema = z.strictObject({
   status: z.enum(['pending', 'authorized', 'unauthorized', 'unavailable']),
-  accountId: identifier.nullable(), epoch: authorizationEpochSchema, error: z.string().max(100).nullable(),
-}) satisfies z.ZodType<AuthorizationState>
+  accountId: z.nullable(identifier),
+  epoch: authorizationEpochSchema,
+  error: z.nullable(z.string().check(z.maxLength(100))),
+}) satisfies z.ZodMiniType<AuthorizationState>
 export const websiteSessionSchema = z.strictObject({
-  token: z.string().min(1).max(16_384),
+  token: z.string().check(z.minLength(1), z.maxLength(16_384)),
   userId: identifier,
-  deviceId: z.string().uuid(),
-}) satisfies z.ZodType<WebsiteSession>
+  deviceId: z.uuid(),
+}) satisfies z.ZodMiniType<WebsiteSession>
 
 /** Workspace targets carry titles only; absolute paths never reach the renderer. */
 export const exportTargetsSchema = z.strictObject({
   workspaces: z.array(z.strictObject({
-    id: z.string().min(1).max(200),
-    title: z.string().max(300),
-  })).max(100),
-}) satisfies z.ZodType<ExportTargets>
+    id: z.string().check(z.minLength(1), z.maxLength(200)),
+    title: z.string().check(z.maxLength(300)),
+  })).check(z.maxLength(100)),
+}) satisfies z.ZodMiniType<ExportTargets>
 export const exportWorkspaceRequestSchema = z.strictObject({
-  workspaceId: z.string().min(1).max(200),
+  workspaceId: z.string().check(z.minLength(1), z.maxLength(200)),
   /** Save-ready base name produced by the Client; re-validated on the Host. */
-  name: z.string().min(1).max(200),
-  text: z.string().min(1),
-}) satisfies z.ZodType<ExportWorkspaceRequest>
+  name: z.string().check(z.minLength(1), z.maxLength(200)),
+  text: z.string().check(z.minLength(1)),
+}) satisfies z.ZodMiniType<ExportWorkspaceRequest>
 export const exportWorkspaceResultSchema = z.strictObject({
   ok: z.boolean(),
-  error: z.enum(['unsupported', 'ambiguous', 'invalid', 'write-failed']).nullable(),
-}) satisfies z.ZodType<ExportWorkspaceResult>
+  error: z.nullable(z.enum(['unsupported', 'ambiguous', 'invalid', 'write-failed'])),
+}) satisfies z.ZodMiniType<ExportWorkspaceResult>
 
 export interface ExportTargets { readonly workspaces: readonly { readonly id: string; readonly title: string }[] }
 export interface ExportWorkspaceRequest { readonly workspaceId: string; readonly name: string; readonly text: string }
 export interface ExportWorkspaceResult { readonly ok: boolean; readonly error: 'unsupported' | 'ambiguous' | 'invalid' | 'write-failed' | null }
 
-const strict = (name: string, schema: z.ZodType) => ({
+const strict = (name: string, schema: z.ZodMiniType) => ({
   mode: 'strict' as const, typeSymbol: `dsh-deepseek-chat#${name}`, create: () => schema,
 })
 const metadataParameter = {
@@ -92,7 +96,7 @@ const websiteDescriptor = (method: string, save = false): InvocationDescriptor =
   }] : [])],
   cancellation: { parameter: 'signal' },
   result: method === 'loadWebsiteSession'
-    ? strict('OptionalWebsiteSession', websiteSessionSchema.nullable())
+    ? strict('OptionalWebsiteSession', z.nullable(websiteSessionSchema))
     : strict('WebsiteSessionOperationResult', z.boolean()),
 })
 

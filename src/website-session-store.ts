@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { credentialKey, type CredentialProvider } from '@deepseek-ai/dsh-credentials'
-import { z } from 'zod'
+import * as z from 'zod/mini'
 import {
   PROFILE_CONTEXT_UNAVAILABLE, WEBSITE_PROFILE_PREFIX, type AuthorizationAuthority,
 } from './authorization.js'
@@ -15,14 +15,14 @@ export interface WebsiteSessionFence {
 const grantSchema = z.strictObject({
   version: z.literal(2),
   origin: z.literal(WEBSITE_SESSION_ORIGIN),
-  profileId: z.string().regex(/^chat-profile:[a-f0-9]{64}$/),
-  websiteAccountId: z.string().min(1).max(512).nullable(),
-  session: websiteSessionSchema.nullable(),
+  profileId: z.string().check(z.regex(/^chat-profile:[a-f0-9]{64}$/)),
+  websiteAccountId: z.nullable(z.string().check(z.minLength(1), z.maxLength(512))),
+  session: z.nullable(websiteSessionSchema),
 })
 const legacyGrantSchema = z.strictObject({
   version: z.literal(1),
   origin: z.literal(WEBSITE_SESSION_ORIGIN),
-  fencedDSHaccountId: z.string().min(1).max(512),
+  fencedDSHaccountId: z.string().check(z.minLength(1), z.maxLength(512)),
   session: websiteSessionSchema,
 })
 type WebsiteCredentials = Pick<CredentialProvider, 'readRecord' | 'modifyRecord' | 'deleteRecord'>

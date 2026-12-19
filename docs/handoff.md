@@ -64,6 +64,19 @@
 3. **内存**：`websiteLifetime` 默认 `retain`，HARNESS 下 guest 仍常驻（一个完整 chat.deepseek.com 应用）。改成默认 `delayed`（例如 120 s）能把「不开 CHAT 也占内存」降下来，但会让再次进入 CHAT 需要重载——属产品取舍，等用户决定。
 4. **Host 启动 132 ms 的 zod 加载**：只有把 protocol 的 schema 构造改为懒加载才能省掉；typert 的 `create()` 是同步的，需要单独的实验。
 
+### 2026-12-19 第二轮：zod → zod/mini（大头落地）
+
+上一节的第 2 项做完了，收益比估计更大：
+
+- `src/protocol.ts` 与 `src/website-session-store.ts` 改用 `zod/mini`（`z.string().check(z.minLength(...))`、`z.nullable(...)`、`z.uuid()` 等），wire 契约逐字不变（7 个 descriptor、参数/结果 codec 相同）。
+- **client bundle：716.1 → 292.1 KB（再降 59%）；相对最初 1268.7 KB 降 77%。gzip 163.5 → 79.0 KB。** V8 编译从 18–19 ms 降到 **4.8 ms**。
+- **Host 启动**：`require('zod/mini')` 55 ms，对比全量 zod 132 ms；`import lib/index.js` 整体 94 ms。
+- 校验：新增 `pnpm check:protocol`（`scripts/check-protocol-schemas.mjs`，18 项）—— metadata/authorization/session/targets 的 accept/reject（多余键、小数时区、越界、坏 uuid、超长 token、101 个 workspace、未知 error）全部符合原语义；**19 个 codec schema 全部通过全量 zod 的 `toJSONSchema()` 投影**（typert 注册表正是这样消费，跨副本可用）。
+- 回归：typecheck、release:prepare/分发 40 文件、check:artifact、sdk-contracts、website-guest、sidebar-022、brand-notice、presentation（仅剩既有控件高度）、website-bootstrap（含负对照）、website-downloads 通过；实机 reload 后切换器正常（HARNESS 默认、品牌 136 不裁切、图标态），说明 client 侧 mini schema 解析真实 Host 数据没有问题。
+- 注意：**Host 进程仍是启动时加载的旧代码**，新 schema 的 Host 侧解析要等你完整重开 DSH 才算实机验证；probe 覆盖了同一批 schema 的语义。
+
+剩下可做：事件驱动替代下载/导航轮询（空闲 IPC 1–2 次/秒 → ≈0）、`websiteLifetime` 默认策略（内存）、观察器合并。
+
 ## 2026-12-12 仓库规范化：换行、忽略与索引
 
 用户要求「先规范一下 git 的配置，把不该提交的先忽略掉」。三项：
