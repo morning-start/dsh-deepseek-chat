@@ -1632,3 +1632,7 @@ live 证据：`cordis_inspect` 在当前 rc.4 宿主上查到唯一挂载行 `in
 ### 2026-12-19 / zod 迁移到 zod/mini（0.1.1，未发布）
 
 `src/protocol.ts`、`src/website-session-store.ts` 改用 `zod/mini`（wire 语义不变），原因是全量 zod 独占 client bundle 740 KB、Host 启动 132 ms。结果：client 292.1 KB / gzip 79.0 KB（较最初 1268.7 KB 降 77%），V8 编译 18–19 ms → 4.8 ms，`require('zod/mini')` 55 ms。`tmp/protocol-probe.mjs` 15/15 通过，19 个 codec schema 经全量 zod 的 `toJSONSchema()` 投影成功。回归：typecheck、分发、artifact、sdk、guest、sidebar-022、brand-notice、bootstrap（含负对照）、downloads、presentation（仅既有控件高度项）通过；实机页面切换器正常。Host 侧新代码需重开 DSH 后才会生效。
+
+### 2026-12-19 / CHAT 轮询事件化（0.1.1，未发布）
+
+新增 `src/poll-scheduler.ts`（idle/fast/busy 策略，时钟可注入）与 `pnpm check:idle-ipc`（fake clock + 负对照）。导航轮询 2000 → 10000 ms，信号来自既有的 did-navigate-in-page/dom-ready/did-stop-loading，另加 notify 快窗；下载轮询 1000 → 10000 ms，由 guest 的 `dsh-chat-download:pending` 标记打开 250 ms 快窗（复用 console-message 通道）。空闲跨进程读从约 15 次/10 s 降到 2 次/10 s。window-drag 两个观察器合并（11 → 10 处）。bootstrap 的源码文本断言改指向 `navigationPoller.notify`。回归：typecheck、release:prepare 41 文件、distribution、protocol、downloads、bootstrap（含负对照）、guest、sidebar-022、window-contracts 通过；presentation 仅剩既有控件高度项。client 292.6 KB。

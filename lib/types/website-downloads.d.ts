@@ -9,6 +9,8 @@ export type WebsiteFile = {
 export type WebsiteDownload = WebsiteFile | {
     readonly kind: 'failed' | 'too-large' | 'busy';
 };
+/** Guest-to-host marker: a download read started, so the Host may poll quickly. */
+export declare const WEBSITE_DOWNLOAD_PENDING_EVENT = "dsh-chat-download:pending";
 /** Runs in the approved guest. No API replacement, preload, IPC, storage or private React state. */
 export declare function manageWebsiteDownloads(doc: Document, origin: string, action: 'poll' | 'dispose', enabled: boolean, maxBytes: number): unknown;
 export declare function websiteDownloadScript(action: 'poll' | 'dispose', enabled?: boolean): string;

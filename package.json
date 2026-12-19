@@ -76,7 +76,8 @@
     "check:website-text-avatar": "node ./scripts/check-website-text-avatar.mjs",
     "check:sidebar-search-guard": "node ./scripts/check-sidebar-search-guard.mjs",
     "check:sidebar-scroll": "node scripts/check-sidebar-scroll.mjs",
-    "check:protocol": "node scripts/check-protocol-schemas.mjs"
+    "check:protocol": "node scripts/check-protocol-schemas.mjs",
+    "check:idle-ipc": "node scripts/check-poll-scheduler.mjs"
   },
   "dsh": {
     "bundle": {

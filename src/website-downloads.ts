@@ -12,6 +12,9 @@ export const WEBSITE_FILE_MAX_BYTES = 16 * 1024 * 1024
 export type WebsiteFile = { readonly kind: 'file'; readonly name: string; readonly mediaType: string; readonly dataUrl: string }
 export type WebsiteDownload = WebsiteFile | { readonly kind: 'failed' | 'too-large' | 'busy' }
 
+/** Guest-to-host marker: a download read started, so the Host may poll quickly. */
+export const WEBSITE_DOWNLOAD_PENDING_EVENT = 'dsh-chat-download:pending'
+
 /** Runs in the approved guest. No API replacement, preload, IPC, storage or private React state. */
 export function manageWebsiteDownloads(doc: Document, origin: string, action: 'poll' | 'dispose', enabled: boolean, maxBytes: number): unknown {
   if (origin !== 'https://chat.deepseek.com' || !doc.defaultView) return null
@@ -116,6 +119,8 @@ export function manageWebsiteDownloads(doc: Document, origin: string, action: 'p
     if (pending) return
     if (result) { result = { kind: 'busy' }; return }
     pending = true
+    // Pure marker, no payload: it only opens the Host's short fast window.
+    try { console.log(WEBSITE_DOWNLOAD_PENDING_EVENT) } catch { /* console unavailable */ }
     const read = new AbortController()
     controller = read
     const timer = win.setTimeout(() => read.abort(), 8000)

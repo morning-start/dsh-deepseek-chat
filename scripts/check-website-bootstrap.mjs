@@ -77,7 +77,7 @@ check('a failed start does not consume the one-shot desktop recovery', () => {
   assert.match(surfaceSource, /desktopChromeTries < DESKTOP_CHROME_LIMIT\n\s*&& bootstrap\.recheck\(requestDocumentRevision\)\) \{\n\s*desktopChromeTries\+\+/)
 })
 check('each in-site conversation change opens a fresh bounded attempt', () => {
-  assert.match(surfaceSource, /desktopChromeTries = 0\n\s*fastPollingUntil/)
+  assert.match(surfaceSource, /desktopChromeTries = 0\n\s*navigationPoller\.notify/)
 })
 check('a new document resets the attempt budget', () => {
   assert.match(surfaceSource, /const resetDocumentPresentation = \(\) => \{\n\s*documentRevision = bootstrap\.begin\(\)\n\s*documentReady = false\n\s*desktopChromeTries = 0/)

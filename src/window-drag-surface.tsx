@@ -69,15 +69,20 @@ export function DshChatWindowDragSurface({ bridge, signal }: DshChatBridgeProps 
       setChrome(previous => previous.fullscreen === next.fullscreen && previous.captionHeight === next.captionHeight ? previous : next)
     }
     locate()
-    const surfaceObserver = new MutationObserver(locate)
-    surfaceObserver.observe(document.body, { childList: true })
-    const chromeObserver = new MutationObserver(updateChrome)
-    chromeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-fullscreen', 'data-windows-titlebar', 'style'] })
+    // One observer for both jobs: body insertions relocate the surface,
+    // documentElement attributes re-measure the native chrome.
+    const observer = new MutationObserver(records => {
+      for (const record of records) {
+        if (record.type === 'attributes') updateChrome()
+        else locate()
+      }
+    })
+    observer.observe(document.body, { childList: true })
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-fullscreen', 'data-windows-titlebar', 'style'] })
     document.addEventListener('fullscreenchange', updateChrome)
     window.addEventListener('resize', updateChrome)
     return () => {
-      surfaceObserver.disconnect()
-      chromeObserver.disconnect()
+      observer.disconnect()
       document.removeEventListener('fullscreenchange', updateChrome)
       window.removeEventListener('resize', updateChrome)
     }

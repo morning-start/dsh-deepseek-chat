@@ -8,6 +8,8 @@ import { parseWindowDragGeometry, websiteWindowDragScript } from './window-drag.
 import { emptyNavigation, parseWebsiteNavigation, websiteCommandScript, type WebsiteCommand } from './website-navigation.js'
 import { parseWebsiteSession, websiteSessionCaptureScript, websiteSessionRestoreScript } from './website-session.js'
 import { handleWebsiteLink, isGeneratedResourceUrl } from './website-links.js'
+import { createPollScheduler } from './poll-scheduler.js'
+import { WEBSITE_DOWNLOAD_PENDING_EVENT } from './website-downloads.js'
 import { parseWebsiteDownload, websiteDownloadScript } from './website-downloads.js'
 import type { WebsiteFile } from './website-downloads.js'
 import { WEBSITE_EXPORT_BUDGET_MS, WEBSITE_EXPORT_MAX_BYTES, WEBSITE_EXPORT_MAX_TURNS, parseWebsiteExport, websiteExportFile, websiteExportScript } from './website-export.js'
@@ -140,6 +142,8 @@ export function DshChatWebSurface({ bridge, nativeBrowser }: PropsRuntime<'shell
   // Released with the guest when CHAT closes; reused to reopen the same conversation.
   const lastWebsiteUrl = useRef<string | null>(null)
   const lastAccountKey = useRef<string | null>(null)
+  /** Wired by the download effect so the guest marker can open its fast window. */
+  const downloadNotify = useRef<(() => void) | null>(null)
   // Guest ownership depends on account/mode only. Desktop bootstrap belongs to
   // each attached document below, never to viewport-dependent effect callbacks.
 
@@ -241,8 +245,6 @@ export function DshChatWebSurface({ bridge, nativeBrowser }: PropsRuntime<'shell
     let pendingSessionCapture: Promise<void> | null = null
     let navigationRefresh: { requestId:number; authenticationRevision:number; documentRevision:number } | null = null
     let navigationRefreshTimer: ReturnType<typeof setTimeout> | undefined
-    let fastPollingUntil = Date.now()+8000
-    let lastPolled = 0
     let lastNavigationStatus: string | null = null
     const finishNavigationRefresh = (error: string | null, request=navigationRefresh) => {
       if (!request || navigationRefresh!==request) return
@@ -439,7 +441,7 @@ export function DshChatWebSurface({ bridge, nativeBrowser }: PropsRuntime<'shell
         // Keep this document's first usable presentation through transient DOM
         // loading. Only a real document replacement clears navigation and paint.
         if(documentPresented && result.status==='loading' && result.authenticated!==true) return
-        if (result.status!==lastNavigationStatus) { lastNavigationStatus=result.status;fastPollingUntil=Date.now()+8000 }
+        if (result.status!==lastNavigationStatus) { lastNavigationStatus=result.status;navigationPoller.notify(8_000) }
         if(result.status==='sign-in' && restoredFromVault && Date.now()<restoreDeadline) return
         if (currentDocument()) {
           if (result.needsDesktopChrome && desktopChromeTries < DESKTOP_CHROME_LIMIT
@@ -629,22 +631,27 @@ export function DshChatWebSurface({ bridge, nativeBrowser }: PropsRuntime<'shell
     const snapshotCommand = (): WebsiteCommand => {const snapshot=bridge.getSnapshot();return {type:'snapshot',showOriginal:snapshot.showWebsiteNavigation, headerInset:headerInset(snapshot.viewport)}}
     const syncNavigation = () => {
       if (reading || events.signal.aborted) return
-      lastPolled=Date.now();reading = true
+      reading = true
       queued = queued.then(() => adapt(snapshotCommand())).finally(() => { reading = false })
     }
+    // Lifecycle events push most navigation changes; the idle tick is only a
+    // safety net, retimed into a short fast window by notify().
+    const navigationPoller = createPollScheduler({
+      idleMs: 10_000, fastMs: 250, busyMs: 5_000, tick: syncNavigation,
+    })
     let lastHostTheme = hostTheme()
     const themeObserver = new MutationObserver(() => {
       const next = hostTheme()
       if (next === lastHostTheme) return
       lastHostTheme = next
-      fastPollingUntil = Date.now() + 8000
+      navigationPoller.notify(8_000)
       if (active() && approvedOrigin()) syncNavigation()
     })
     themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] })
     themeObserver.observe(document.body, { attributes: true, attributeFilter: ['data-ds-dark-theme'] })
     events.signal.addEventListener('abort', () => themeObserver.disconnect(), { once: true })
     const stopCommands = bridge.bindWebsiteNavigation(generation, command => {
-      if(command.type!=='snapshot') fastPollingUntil=Date.now()+8000
+      if(command.type!=='snapshot') navigationPoller.notify(8_000)
       if (command.type==='export') {
         queued=queued.then(()=>exportOnce(command.format,command.href,false,command.workspace))
         return queued
@@ -691,10 +698,8 @@ export function DshChatWebSurface({ bridge, nativeBrowser }: PropsRuntime<'shell
       }
       return queued
     })
-    // Navigation state is pushed by the guest adapter; this tick is only a
-    // safety net, so keep it slow when idle and faster while a document settles.
-    const timer = setInterval(()=>{if(Date.now()-lastPolled>=(Date.now()<fastPollingUntil ? 200 : 2000)) syncNavigation()},200)
-    events.signal.addEventListener('abort', () => { clearInterval(timer); finishNavigationRefresh('网页已关闭，刷新未完成。'); stopCommands() }, { once: true })
+    navigationPoller.start()
+    events.signal.addEventListener('abort', () => { navigationPoller.stop(); finishNavigationRefresh('网页已关闭，刷新未完成。'); stopCommands() }, { once: true })
     const navigate = (url: string) => {
       const revision = ++navigationRevision
       resetDocumentPresentation()
@@ -726,6 +731,7 @@ export function DshChatWebSurface({ bridge, nativeBrowser }: PropsRuntime<'shell
       const candidate = (event as Event & { readonly message?: unknown }).message ?? rest[1]
       // The on-page picker's own bar speaks through the same console channel; only
       // our fixed marker is accepted, and only one export starts per message.
+      if (candidate === WEBSITE_DOWNLOAD_PENDING_EVENT) { downloadNotify.current?.(); return }
       const selection = parseWebsiteExportSelectionMessage(candidate)
       if (selection) {
         const state = bridge.getSnapshot()
@@ -791,7 +797,7 @@ export function DshChatWebSurface({ bridge, nativeBrowser }: PropsRuntime<'shell
       // A new in-site conversation may introduce the Share control that a
       // headerless start could not measure. Allow a fresh bounded attempt.
       desktopChromeTries = 0
-      fastPollingUntil=Date.now()+8000;syncNavigation()
+      navigationPoller.notify(8_000);syncNavigation()
     }, { signal: events.signal })
     current.addEventListener('did-stop-loading', () => { if (bootstrapped && approvedOrigin()) { report(false); syncNavigation() } }, { signal: events.signal })
     current.addEventListener('did-fail-load', event => {
@@ -837,11 +843,17 @@ export function DshChatWebSurface({ bridge, nativeBrowser }: PropsRuntime<'shell
         // Polling is best-effort; a closed guest simply stops exporting until remount.
       } finally { downloadPolling = false }
     }
-    // Downloads arrive only from a user gesture and the guest keeps the result
-    // until it is read, so an idle second is enough and halves the wakeups.
-    const downloadTimer = setInterval(() => { void pollDownloads() }, 1000)
+    // The guest reports a pending download through the console channel; until
+    // then this timer is only a safety net, so an idle CHAT does no download
+    // reads at all instead of two per second.
+    const downloadPoller = createPollScheduler({
+      idleMs: 10_000, fastMs: 250, busyMs: 5_000, tick: () => { void pollDownloads() },
+    })
+    downloadNotify.current = () => downloadPoller.notify(5_000)
+    downloadPoller.start()
     events.signal.addEventListener('abort', () => {
-      clearInterval(downloadTimer)
+      downloadPoller.stop()
+      downloadNotify.current = null
       try { if (approvedOrigin()) void Promise.resolve(current.executeJavaScript(websiteDownloadScript('dispose'))).catch(() => {}) } catch { /* the guest is already gone */ }
       // The turn picker is plugin-owned page UI; leaving CHAT removes it like the
       // download bridge, so a hidden guest never keeps our controls on screen.

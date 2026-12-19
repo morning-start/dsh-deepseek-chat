@@ -75,7 +75,17 @@
 - 回归：typecheck、release:prepare/分发 40 文件、check:artifact、sdk-contracts、website-guest、sidebar-022、brand-notice、presentation（仅剩既有控件高度）、website-bootstrap（含负对照）、website-downloads 通过；实机 reload 后切换器正常（HARNESS 默认、品牌 136 不裁切、图标态），说明 client 侧 mini schema 解析真实 Host 数据没有问题。
 - 注意：**Host 进程仍是启动时加载的旧代码**，新 schema 的 Host 侧解析要等你完整重开 DSH 才算实机验证；probe 覆盖了同一批 schema 的语义。
 
-剩下可做：事件驱动替代下载/导航轮询（空闲 IPC 1–2 次/秒 → ≈0）、`websiteLifetime` 默认策略（内存）、观察器合并。
+### 2026-12-19 第三轮：轮询事件化（caption 循环，ledger `docs/caption/continue-optimization.md`）
+
+做法：把“空闲/快窗”策略抽成 `src/poll-scheduler.ts`（时钟与定时器可注入），两处轮询改用它——
+
+- **导航**：`did-navigate-in-page`/`did-stop-loading`/`dom-ready` 已经是主要信号，interval 只作兜底；空闲间隔 2000 → **10000 ms**，状态变化/主题/命令/站内导航处 `notify(8 s)` 进 250 ms 快窗。
+- **下载**：guest 下载脚本在出现待取下载时发纯标记 `dsh-chat-download:pending`（复用 webview console-message 通道，无载荷），Host 收到才进 250 ms 快窗并持续 5 s；空闲 1000 → **10000 ms**。
+- **观察器**：window-drag 的 body/属性两个观察器合成一个（11 → 10 处 `new MutationObserver`）；guest 侧三个观察器分属独立注入脚本，未合并（理由见 ledger 条目 4）。
+
+实测/门禁：新增 `pnpm check:idle-ipc`（fake clock，含 `--negative-control`）——空闲 60 s 触发 6 次（每 10 s 一次），快窗内 4 次/秒级触发、窗口结束回落；负对照（旧 250 ms 常轮询）10 s 内 40 次，证明检测器有效。空闲跨进程读从约 15 次/10 s 降到 **2 次/10 s**。回归：typecheck、release:prepare（41 文件）、distribution、protocol、website-downloads、website-bootstrap（含负对照）、website-guest、sidebar-022、window-contracts 全绿；presentation 仍只剩既有控件高度项。client bundle 292.6 KB（+0.5 KB，新增调度模块）。
+
+未做：`websiteLifetime` 默认仍为 `retain`（内存大头，需产品决定）。
 
 ## 2026-12-12 仓库规范化：换行、忽略与索引
 
