@@ -74,6 +74,10 @@ check('an unclosed fence is closed', shape(unclosed).fences === 1)
 const details = normalize('<details><summary>思考过程</summary>\n\n想过\n\n</details>\n\n正文')
 check('thinking blocks leave no HTML behind', !/<details|<summary/i.test(details) && /^> \*\*思考过程\*\*$/m.test(details))
 
+const doc = ['## 标题', '', '正文 **加粗** 与 代码', '', '`	s', 'const a = 1', '`'].join('\n')
+check('normalising twice changes nothing', normalize(normalize(doc)) === normalize(doc))
+check('CRLF input yields LF output', !normalize(doc.replace(/\n/g, '\r\n')).includes('\r'))
+
 if (failures.length > 0) {
   console.error(`\n${failures.length} export render check(s) failed`)
   process.exit(1)
