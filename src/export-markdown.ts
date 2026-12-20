@@ -48,6 +48,29 @@ export function normalizeExportMarkdown(markdown: string): string {
     output.push(line.replace(/\s+$/, ''))
   }
 
+  // Inside a fence the body keeps its indentation, but the website sometimes
+  // indents only the first line of a copied tree, which shifts the block.
+  {
+    let open = false
+    let body: number[] = []
+    const indentOf = (index: number) => (output[index]!.match(/^ */) ?? [''])[0].length
+    const flush = () => {
+      if (body.length > 1) {
+        const head = body[0]!
+        const minRest = Math.min(...body.slice(1).map(indentOf))
+        if (indentOf(head) > minRest) output[head] = output[head]!.slice(indentOf(head) - minRest)
+      }
+      body = []
+    }
+    for (let index = 0; index < output.length; index++) {
+      const trimmed = output[index]!.trim()
+      if (trimmed.startsWith('```') || trimmed.startsWith('~~~')) { flush(); open = !open; continue }
+      if (!open || trimmed === '') continue
+      body.push(index)
+    }
+    flush()
+  }
+
   // A whole answer indented by the same margin is the accidental code block; a
   // local four-space run is a real (indented) code block and stays untouched.
   const plain: number[] = []
@@ -100,8 +123,16 @@ export function normalizeExportMarkdown(markdown: string): string {
       if (fenceOpen) continue
       if (!/^ {4}\S/.test(line)) continue
       const body = line.slice(4)
-      // A list or quote marker after the indent is nesting, not prose.
-      if (/^([-*+]|\d+[.)]|>)\s/.test(body)) continue
+      // A list or quote marker after the indent is nesting only when the line
+      // above is itself a list item; otherwise the indent is the website's.
+      if (/^([-*+]|\d+[.)]|>)\s/.test(body)) {
+        let above = index - 1
+        while (above >= 0 && output[above]!.trim() === '') above -= 1
+        const owner = above >= 0 && /^\s*([-*+]|\d+[.)])\s/.test(output[above]!)
+        if (owner) continue
+        output[index] = body.replace(/\s+$/, '')
+        continue
+      }
       if (/[\u3400-\u9fff]/.test(body) || body.startsWith('**')) output[index] = body.replace(/\s+$/, '')
     }
   }
