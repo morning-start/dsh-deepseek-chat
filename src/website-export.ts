@@ -51,7 +51,7 @@ const isReason = (value: unknown): value is WebsiteExportReason =>
   typeof value === 'string' && (REASONS as readonly string[]).includes(value)
 
 /** A bounded, content-free measurement line for a failed collection. */
-const DETAIL = /^(?:time \d{1,6}\.\d+s steps \d{1,4} entries \d{1,6} view \d{1,6}x\d{1,8}|struct list \d{1,6} items \d{1,6} msg \d{1,6} asst \d{1,6} user \d{1,6} keyed \d{1,6})$/
+const DETAIL = /^(?:time \d{1,6}\.\d+s steps \d{1,4} entries \d{1,6} view \d{1,6}x\d{1,8}|struct list \d{1,6} items \d{1,6} msg \d{1,6} asst \d{1,6} user \d{1,6} keyed \d{1,6}(?: rows (?:none|[a-z?,]+))?)$/
 
 /** Treat guest output as untrusted: only a bounded, well-formed payload converts. */
 export function parseWebsiteExport(value: unknown): WebsiteExport | null {
@@ -260,7 +260,17 @@ export function collectWebsiteExport(doc: Document, origin: string, format: stri
       // holds a message", not on the wrapper's class names: the site has renamed
       // those before, and a rename must not read as an unsupported page.
       const counts = () => `struct list ${doc.querySelectorAll('div.ds-virtual-list').length} items ${doc.querySelectorAll('div.ds-virtual-list-items').length} msg ${doc.querySelectorAll('.ds-message').length} asst ${doc.querySelectorAll('.ds-assistant-message-main-content').length} user ${doc.querySelectorAll('.ds-collapsible-text').length} keyed ${doc.querySelectorAll('[data-virtual-list-item-key]').length}`
-      const structure = (reason = 'structure') => failed(reason, counts())
+
+      const shapes = () => [...doc.querySelectorAll('[data-virtual-list-item-key]')]
+        .map(node => {
+          const message = node.querySelector('.ds-message') ? 'm' : 'x'
+          const role = node.querySelector('.ds-assistant-message-main-content') ? 'a'
+            : node.querySelector('.ds-collapsible-text') ? 'u' : '?'
+          const parent = node.parentElement?.className ?? ''
+          return message + role + (parent.includes('scroller') ? 's' : parent.includes('virtual') ? 'v' : 'o')
+        })
+        .join(',')
+      const structure = (reason = 'structure') => failed(reason, `${counts()} rows ${shapes() || 'none'}`)
       const messages = doc.querySelectorAll('.ds-message')
       if (messages.length === 0) {
         // A chat page whose list exists but holds no messages is an empty

@@ -140,7 +140,7 @@ const run = async () => {
   const ambiguous = await collect('markdown', '测试会话')
   check('a page with no readable turn fails the export', Boolean(ambiguous && ambiguous.kind === 'failed' && ambiguous.reason === 'structure'))
   check('the structure failure carries only hook counts',
-    /^struct list \d+ items \d+ msg \d+ asst \d+ user \d+ keyed \d+$/.test(ambiguous?.detail ?? ''))
+    /^struct list \d+ items \d+ msg \d+ asst \d+ user \d+ keyed \d+( rows .+)?$/.test(ambiguous?.detail ?? ''))
 
   // Renamed wrapper classes must not read as an unsupported page: recognition is
   // anchored on keyed items holding messages, not on the wrapper's classes.
