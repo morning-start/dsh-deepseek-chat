@@ -270,10 +270,19 @@ export function collectWebsiteExport(doc: Document, origin: string, format: stri
       const keyed = [...doc.querySelectorAll('[data-virtual-list-item-key]')]
         .filter(node => node.querySelector('.ds-message'))
       if (keyed.length === 0) return structure()
-      const container = keyed[0].parentElement
+      // Two virtual lists can mount at once (a recycled window plus the live one),
+      // so a singleton parent is not proof of a broken page: fall back to another
+      // parent that does hold several keyed rows before failing closed.
+      const count = (parent: Element) => keyed.filter(node => node.parentElement === parent).length
+      const needed = Math.min(2, keyed.length)
+      const candidates: Element[] = []
+      const consider = (parent: Element | null) => {
+        if (parent && !candidates.includes(parent)) candidates.push(parent)
+      }
+      consider(keyed[0].parentElement)
+      for (const node of keyed) consider(node.parentElement)
+      const container = candidates.find(parent => count(parent) >= needed) ?? null
       if (!container) return structure()
-      // A single nested keyed node is not a list: the siblings must share it.
-      if (keyed.filter(node => node.parentElement === container).length < Math.min(2, keyed.length)) return structure()
       const list = (container.closest('div.ds-virtual-list') ?? container.parentElement ?? container) as HTMLElement
       const entries = new Map<string, { role: 'user' | 'assistant'; node: Element; think?: Element | null }>()
       const order: string[] = []
