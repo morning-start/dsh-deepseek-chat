@@ -78,6 +78,12 @@ const doc = ['## 标题', '', '正文 **加粗** 与 代码', '', '`	s', 'const 
 check('normalising twice changes nothing', normalize(normalize(doc)) === normalize(doc))
 check('CRLF input yields LF output', !normalize(doc.replace(/\n/g, '\r\n')).includes('\r'))
 
+// Indented prose (CJK or a bold lead-in) is not code and must not stay in a block.
+const indentedProse = normalize('### 说明\n\n    **① 注意这一点**\n\n普通段落\n\n    const a = 1')
+const proseShape = shape(indentedProse)
+check('indented prose leaves the code block', proseShape.headings === 1 && !/^ {4}\*\*/m.test(indentedProse), JSON.stringify(proseShape))
+check('indented ascii code stays code', /^ {4}const a = 1$/m.test(indentedProse))
+
 if (failures.length > 0) {
   console.error(`\n${failures.length} export render check(s) failed`)
   process.exit(1)

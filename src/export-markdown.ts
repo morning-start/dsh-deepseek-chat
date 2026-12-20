@@ -88,6 +88,24 @@ export function normalizeExportMarkdown(markdown: string): string {
     }
   }
 
+  // Four spaces of indentation on a line of prose (CJK text, or a bold lead-in) is
+  // the website's own indentation leaking through, not code: code never starts
+  // with CJK, and Markdown read these paragraphs as code blocks.
+  {
+    let fenceOpen = false
+    for (let index = 0; index < output.length; index++) {
+      const line = output[index]!
+      const trimmed = line.trim()
+      if (trimmed.startsWith('```') || trimmed.startsWith('~~~')) { fenceOpen = !fenceOpen; continue }
+      if (fenceOpen) continue
+      if (!/^ {4}\S/.test(line)) continue
+      const body = line.slice(4)
+      // A list or quote marker after the indent is nesting, not prose.
+      if (/^([-*+]|\d+[.)]|>)\s/.test(body)) continue
+      if (/[\u3400-\u9fff]/.test(body) || body.startsWith('**')) output[index] = body.replace(/\s+$/, '')
+    }
+  }
+
   // Thinking blocks arrive as raw <details> HTML, which plain Markdown viewers
   // show literally; a titled blockquote renders everywhere.
   const quoted: string[] = []
