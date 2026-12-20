@@ -18,7 +18,9 @@ ${scope} .fbb737a4${excluded}{font-size:${size}px!important;line-height:${size +
 ${scope} .ds-markdown${excluded} code:not(.md-code-block *){font-size:var(--dsw-font-markdown-code-font-size,14px)!important}
 ${composer}{--line-height:${size + 10}px}
 ${composer} :is(textarea._27c9245,.b13855df){font-size:${size}px!important;line-height:${size + 10}px!important}
-${composer} textarea._27c9245::placeholder{font-size:inherit;line-height:inherit}`
+${composer} textarea._27c9245::placeholder{font-size:inherit;line-height:inherit}
+ pre{overflow-x:auto!important;white-space:pre!important;line-height:1.6!important}
+ pre code{line-height:inherit!important}`
   let style = doc.getElementById(id) as HTMLStyleElement | null
   if (!style) { style = doc.createElement('style'); style.id = id; doc.head.append(style) }
   if (style.textContent !== css) style.textContent = css
