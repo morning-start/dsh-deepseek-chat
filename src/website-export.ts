@@ -287,7 +287,9 @@ export function collectWebsiteExport(doc: Document, origin: string, format: stri
       const entries = new Map<string, { role: 'user' | 'assistant'; node: Element; think?: Element | null }>()
       const order: string[] = []
           const harvest = () => {
-        for (const item of [...container.children]) {
+        // Two virtual lists can mount at once, so rows are read from every
+        // candidate parent and de-duplicated by key.
+        for (const parent of candidates) for (const item of [...parent.children]) {
           const key = item.getAttribute('data-virtual-list-item-key')
           if (!key || entries.has(key)) continue
           const message = item.classList.contains('ds-message') ? item : item.querySelector('.ds-message')
