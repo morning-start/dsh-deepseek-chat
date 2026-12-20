@@ -55,13 +55,13 @@ DeepSeek Chat 是一款 **DSH 桌面插件**：选择 **CHAT** 在 DSH 内使用
 在 DSH 插件安装输入框中输入：
 
 ```text
-@morning-start/dsh-free-chat@0.2.0
+@morning-start/dsh-free-chat@0.2.1
 ```
 
 或使用命令行：
 
 ```bash
-dsh plugin --profile desktop add @morning-start/dsh-free-chat@0.2.0
+dsh plugin --profile desktop add @morning-start/dsh-free-chat@0.2.1
 ```
 
 ### 从 GitHub 安装

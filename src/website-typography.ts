@@ -9,7 +9,9 @@ export function applyWebsiteTypography(doc: Document, fontSize: number | null): 
   // Native HARNESS uses size+10 for assistant prose and size+8 for user bubbles.
   // Keep headings, code, thinking text, controls and dialogs on their own native scales.
   const scope = '[data-dsh-chat-content]'
-  const excluded = ':not(.ds-think-content *,[role="dialog"] *,.ds-modal-content *)'
+  // Code blocks keep the website's own font/line metrics; overriding them made
+  // `pre` taller than its card and pushed the remaining lines outside it.
+  const excluded = ':not(.ds-think-content *,[role="dialog"] *,.ds-modal-content *,.md-code-block *,.md-code-block)'
   const composer = `${scope} ._77cefa5:has(textarea._27c9245)${excluded}`
   const css = `${scope} .ds-markdown${excluded}{font-size:${size}px!important;line-height:${size + 10}px!important}
 ${scope} .fbb737a4${excluded}{font-size:${size}px!important;line-height:${size + 8}px!important}

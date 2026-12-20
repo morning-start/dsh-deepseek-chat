@@ -8,6 +8,8 @@
  * lives inside the function itself.
  */
 
+import { normalizeCitationLabel, normalizeExportMarkdown } from './export-markdown.js'
+
 export const WEBSITE_EXPORT_MAX_BYTES = 8 * 1024 * 1024
 export const WEBSITE_EXPORT_MAX_TURNS = 400
 export const WEBSITE_EXPORT_BUDGET_MS = 12_000
@@ -112,7 +114,8 @@ export function parseWebsiteExportFile(value: unknown): WebsiteExportFile | null
  * and any ambiguity fails closed instead of guessing a transcript.
  */
 export function collectWebsiteExport(doc: Document, origin: string, format: string, title: string,
-  maxBytes: number, maxTurns: number, budgetMs: number, selectionOnly: boolean, reasoning: boolean): Promise<unknown> {
+  maxBytes: number, maxTurns: number, budgetMs: number, selectionOnly: boolean, reasoning: boolean,
+  normalizeMarkdown?: (markdown: string) => string, normalizeCitation?: (label: string) => string): Promise<unknown> {
   return (async () => {
     const failed = (reason: string, detail?: string) => ({ kind: 'failed', reason, ...(detail ? { detail } : {}) })
     try {
@@ -197,7 +200,8 @@ export function collectWebsiteExport(doc: Document, origin: string, format: stri
             const href = element.getAttribute('href') ?? ''
             const text = inline()
             if (!text) return ''
-            return /^https?:\/\//i.test(href) || /^mailto:/i.test(href) ? `[${text}](${href})` : text
+            const label = normalizeCitation ? normalizeCitation(text) : text
+            return /^https?:\/\//i.test(href) || /^mailto:/i.test(href) ? `[${label}](${href})` : label
           }
           if (tag === 'H1' || tag === 'H2' || tag === 'H3' || tag === 'H4' || tag === 'H5' || tag === 'H6') {
             return `\n\n${'#'.repeat(Number(tag.slice(1)))} ${inline().trim()}\n\n`
@@ -240,7 +244,10 @@ export function collectWebsiteExport(doc: Document, origin: string, format: stri
           }
           return children()
         }
-        return walk(root, 0, false).replace(/\n{3,}/g, '\n\n').trim()
+        const raw = walk(root, 0, false).replace(/\n{3,}/g, '\n\n').trim()
+        // The export is a format conversion, so it repairs the Markdown the
+        // website DOM implies; the caller passes the concrete normaliser.
+        return normalizeMarkdown ? normalizeMarkdown(raw) : raw
       }
       const stop = /^(?:停止|停止生成|停止回答|停止响应|取消生成|Stop|Stop generating|Stop generation|Stop response|Cancel generation)$/i
       for (const button of doc.querySelectorAll('button,[role="button"]')) {
@@ -429,5 +436,5 @@ export function collectWebsiteExport(doc: Document, origin: string, format: stri
 export function websiteExportScript(format: WebsiteExportFormat, title: string,
   maxBytes = WEBSITE_EXPORT_MAX_BYTES, maxTurns = WEBSITE_EXPORT_MAX_TURNS, budgetMs = WEBSITE_EXPORT_BUDGET_MS,
   selectionOnly = false, reasoning = false): string {
-  return `(${collectWebsiteExport.toString()})(document,location.origin,${JSON.stringify(format)},${JSON.stringify(title)},${maxBytes},${maxTurns},${budgetMs},${selectionOnly ? 'true' : 'false'},${reasoning ? 'true' : 'false'})`
+  return `(${collectWebsiteExport.toString()})(document,location.origin,${JSON.stringify(format)},${JSON.stringify(title)},${maxBytes},${maxTurns},${budgetMs},${selectionOnly ? 'true' : 'false'},${reasoning ? 'true' : 'false'},(${normalizeExportMarkdown.toString()}),(${normalizeCitationLabel.toString()}))`
 }

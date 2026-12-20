@@ -1,6 +1,6 @@
 {
   "name": "@morning-start/dsh-free-chat",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "CHAT / HARNESS mode switcher for DeepSeek Harness",
   "repository": {
     "type": "git",
@@ -78,7 +78,8 @@
     "check:sidebar-scroll": "node scripts/check-sidebar-scroll.mjs",
     "check:protocol": "node scripts/check-protocol-schemas.mjs",
     "check:idle-ipc": "node scripts/check-poll-scheduler.mjs",
-    "check:guest-scripts": "node scripts/check-guest-scripts.mjs"
+    "check:guest-scripts": "node scripts/check-guest-scripts.mjs",
+    "check:export-markdown": "node scripts/check-export-markdown.mjs"
   },
   "dsh": {
     "bundle": {

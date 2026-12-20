@@ -1,0 +1,85 @@
+/**
+ * Markdown the website hands us is not always valid Markdown: the model can
+ * indent a whole answer by four spaces (which reads as a code block), leave a
+ * fence open, or label citations `-1`. The export is a format conversion, so it
+ * owns turning that text into a well-formed document.
+ *
+ * Kept free of DOM and module state: `websiteExportScript` serialises this
+ * function with `toString()` and hands it to the guest, so it must not reference
+ * anything outside its own body.
+ */
+export function normalizeExportMarkdown(markdown: string): string {
+  const lines = markdown.split('\n')
+  const output: string[] = []
+  let fence: string | null = null
+  let math = false
+
+  for (const line of lines) {
+    const trimmed = line.trim()
+
+    if (fence !== null) {
+      // A closing fence indented by four spaces does not close anything in
+      // CommonMark, so it must land on the margin even when the source had it
+      // indented (the website shows such a message as literal text).
+      if (trimmed.startsWith(fence)) {
+        output.push(fence)
+        fence = null
+      } else {
+        output.push(line.replace(/\s+$/, ''))
+      }
+      continue
+    }
+    if (math) {
+      output.push(line.replace(/\s+$/, ''))
+      if (trimmed === '$$') math = false
+      continue
+    }
+
+    // An indented fence is not a fence in CommonMark; lift it to the margin.
+    const open = trimmed.match(/^(`{3,}|~{3,})/)
+    if (open) {
+      fence = open[1]!.slice(0, 3)
+      output.push(trimmed)
+      continue
+    }
+    if (trimmed === '$$') { math = true; output.push('$$'); continue }
+    if (trimmed === '') { output.push(''); continue }
+
+    // Four leading spaces mark an accidental code block here, not code: real
+    // code always arrives fenced. List and quote markers are structure, not
+    // indentation, so their nesting is left alone.
+    const structured = /^([-*+]|\d+[.)])\s/.test(trimmed) || trimmed.startsWith('>') || trimmed.startsWith('|')
+    output.push(structured ? line.replace(/\s+$/, '') : line.replace(/^ {1,4}/, '').replace(/\s+$/, ''))
+  }
+
+  // Thinking blocks arrive as raw <details> HTML, which plain Markdown viewers
+  // show literally; a titled blockquote renders everywhere.
+  const quoted: string[] = []
+  for (let index = 0; index < output.length; index++) {
+    const line = output[index]!
+    const open = line.match(/^<details[^>]*>\s*<summary[^>]*>([\s\S]*?)<\/summary>\s*$/i)
+    if (!open) { quoted.push(line); continue }
+    const title = open[1]!.replace(/<[^>]+>/g, '').trim() || '思考过程'
+    quoted.push(`> **${title}**`, '>')
+    index += 1
+    while (index < output.length && !/^<\/details>\s*$/i.test(output[index]!)) {
+      const body = output[index]!
+      quoted.push(body.trim() === '' ? '>' : `> ${body}`)
+      index += 1
+    }
+    quoted.push('>')
+  }
+  output.length = 0
+  output.push(...quoted)
+
+  // Leaving a fence open would swallow the rest of the document.
+  if (fence !== null) output.push(fence)
+
+  return output.join('\n').replace(/\n{3,}/g, '\n\n').trim()
+}
+
+/** The website labels citations `-1`, `-2`; Markdown would read them as negatives. */
+export function normalizeCitationLabel(text: string): string {
+  const trimmed = text.trim()
+  return /^-\d+$/.test(trimmed) ? trimmed.slice(1) : text
+}

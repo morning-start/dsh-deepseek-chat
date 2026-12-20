@@ -45,5 +45,5 @@ export declare function parseWebsiteExportFile(value: unknown): WebsiteExportFil
  * hooks decide the role of a message, the virtual list is walked to its ends,
  * and any ambiguity fails closed instead of guessing a transcript.
  */
-export declare function collectWebsiteExport(doc: Document, origin: string, format: string, title: string, maxBytes: number, maxTurns: number, budgetMs: number, selectionOnly: boolean, reasoning: boolean): Promise<unknown>;
+export declare function collectWebsiteExport(doc: Document, origin: string, format: string, title: string, maxBytes: number, maxTurns: number, budgetMs: number, selectionOnly: boolean, reasoning: boolean, normalizeMarkdown?: (markdown: string) => string, normalizeCitation?: (label: string) => string): Promise<unknown>;
 export declare function websiteExportScript(format: WebsiteExportFormat, title: string, maxBytes?: number, maxTurns?: number, budgetMs?: number, selectionOnly?: boolean, reasoning?: boolean): string;
