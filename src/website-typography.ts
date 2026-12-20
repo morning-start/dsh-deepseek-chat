@@ -19,7 +19,7 @@ ${scope} .ds-markdown${excluded} code:not(.md-code-block *){font-size:var(--dsw-
 ${composer}{--line-height:${size + 10}px}
 ${composer} :is(textarea._27c9245,.b13855df){font-size:${size}px!important;line-height:${size + 10}px!important}
 ${composer} textarea._27c9245::placeholder{font-size:inherit;line-height:inherit}
- pre{overflow-x:auto!important;white-space:pre!important;line-height:1.6!important}
+ pre{overflow-x:auto!important;white-space:pre!important;line-height:normal!important;height:auto!important;max-height:none!important}
  pre code{line-height:inherit!important}`
   let style = doc.getElementById(id) as HTMLStyleElement | null
   if (!style) { style = doc.createElement('style'); style.id = id; doc.head.append(style) }
