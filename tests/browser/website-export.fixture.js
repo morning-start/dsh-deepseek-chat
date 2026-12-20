@@ -129,10 +129,16 @@ const run = async () => {
   const emptyConversation = await collect('markdown', '测试会话')
   check('an empty conversation reports no messages', Boolean(emptyConversation && emptyConversation.kind === 'failed' && emptyConversation.reason === 'no-messages'))
 
-  // A message with no recognised role must fail closed, not guess.
+  // One unrecognised row must not discard the whole transcript: the page can
+  // carry a divider or a retry hint between real turns.
   mount(shape(3, { unmapped: true }))
+  const partial = await collect('markdown', '测试会话')
+  check('an unrecognised message is skipped, not fatal', Boolean(partial && partial.kind === 'file' && partial.turns >= 2))
+
+  // A page where every row is unrecognised still fails closed.
+  mount(shape(1, { unmapped: true }))
   const ambiguous = await collect('markdown', '测试会话')
-  check('an unrecognised message fails the whole export', Boolean(ambiguous && ambiguous.kind === 'failed' && ambiguous.reason === 'structure'))
+  check('a page with no readable turn fails the export', Boolean(ambiguous && ambiguous.kind === 'failed' && ambiguous.reason === 'structure'))
   check('the structure failure carries only hook counts',
     /^struct list \d+ items \d+ msg \d+ asst \d+ user \d+ keyed \d+$/.test(ambiguous?.detail ?? ''))
 
@@ -336,7 +342,7 @@ const run = async () => {
   check('a page that has the hook but no reasoning in these turns says no',
     Boolean(elsewhereJson && elsewhereJson.kind === 'file' && elsewhereJson.features?.reasoning === 'none'))
 
-  return { passed: results.every(item => item.passed), expectedCases: 76, actualCases: results.length, results,
+  return { passed: results.every(item => item.passed), expectedCases: 77, actualCases: results.length, results,
     source: 'production export module with a synthetic virtualised transcript; no DSH, website or real conversation' }
 }
 

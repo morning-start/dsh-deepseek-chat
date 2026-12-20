@@ -55,13 +55,13 @@ Two typical cases:
 Enter in the DSH plugin installer:
 
 ```text
-@morning-start/dsh-free-chat@0.2.1
+@morning-start/dsh-free-chat@0.2.2
 ```
 
 Or use the CLI:
 
 ```bash
-dsh plugin --profile desktop add @morning-start/dsh-free-chat@0.2.1
+dsh plugin --profile desktop add @morning-start/dsh-free-chat@0.2.2
 ```
 
 ### From GitHub

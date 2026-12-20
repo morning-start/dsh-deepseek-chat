@@ -277,13 +277,12 @@ export function collectWebsiteExport(doc: Document, origin: string, format: stri
       const list = (container.closest('div.ds-virtual-list') ?? container.parentElement ?? container) as HTMLElement
       const entries = new Map<string, { role: 'user' | 'assistant'; node: Element; think?: Element | null }>()
       const order: string[] = []
-      let structureOk = true
-      const harvest = () => {
+          const harvest = () => {
         for (const item of [...container.children]) {
           const key = item.getAttribute('data-virtual-list-item-key')
           if (!key || entries.has(key)) continue
           const message = item.classList.contains('ds-message') ? item : item.querySelector('.ds-message')
-          if (!message) { structureOk = false; continue }
+          if (!message) continue
           const assistant = message.querySelector('.ds-assistant-message-main-content')
           if (assistant) {
             // The reasoning block is read beside the body, never out of it: the body
@@ -293,7 +292,7 @@ export function collectWebsiteExport(doc: Document, origin: string, format: stri
           }
           const user = message.querySelector('.ds-collapsible-text')
           if (user) { entries.set(key, { role: 'user', node: user }); order.push(key); continue }
-          structureOk = false
+          continue
         }
       }
       // A short conversation is already complete in the DOM: never scroll it. The
@@ -346,7 +345,9 @@ export function collectWebsiteExport(doc: Document, origin: string, format: stri
       } else {
         harvest()
       }
-      if (!structureOk) return structure()
+      // One odd row must not discard the whole transcript, but a page without a
+      // single readable answer is still an unreadable page.
+      if (![...entries.values()].some(entry => entry.role === 'assistant')) return structure()
       if (order.length === 0) return structure(container.querySelector('.ds-message') ? 'structure' : 'no-messages')
       type Turn = { key: string; user: Element | null; assistants: { node: Element; think: Element | null }[] }
       const turns: Turn[] = []
