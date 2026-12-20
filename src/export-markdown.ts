@@ -74,6 +74,20 @@ export function normalizeExportMarkdown(markdown: string): string {
     }
   }
 
+  // A heading indented by four spaces is a mis-indented heading, not code: real
+  // code blocks arrive fenced, and their comments never start with a hash. This
+  // runs after the whole-body shift so it cannot skew that measurement.
+  {
+    let fenceOpen = false
+    for (let index = 0; index < output.length; index++) {
+      const trimmed = output[index]!.trim()
+      if (trimmed.startsWith('```') || trimmed.startsWith('~~~')) { fenceOpen = !fenceOpen; continue }
+      if (fenceOpen) continue
+      const heading = output[index]!.match(/^ {4}(#{1,6}\s)/)
+      if (heading) output[index] = output[index]!.slice(4).replace(/\s+$/, '')
+    }
+  }
+
   // Thinking blocks arrive as raw <details> HTML, which plain Markdown viewers
   // show literally; a titled blockquote renders everywhere.
   const quoted: string[] = []

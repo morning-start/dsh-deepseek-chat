@@ -32,6 +32,10 @@ try {
   check('an answer indented end to end loses the shared indent', /^### 核心定位$/m.test(indented) && /^\*\*加粗\*\*正文$/m.test(indented))
   check('its paragraphs return to the margin', /^普通段落$/m.test(indented))
 
+  // A heading indented by four spaces must not become code.
+  const strayHeading = normalize('说明\n\n    ## 边界规则\n\n    1. 第一条\n2. 第二条')
+  check('a four-space heading returns to the margin', /^## 边界规则$/m.test(strayHeading))
+
   // A local four-space run is a real indented code block and must survive.
   const codeRun = normalize('说明\n\n    my-preset-pack/\n    ├── package.json\n    └── presets/\n\n正文')
   check('a local indented run keeps its four spaces', /^ {4}├── package.json$/m.test(codeRun))
