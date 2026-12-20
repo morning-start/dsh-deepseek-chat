@@ -45,11 +45,33 @@ export function normalizeExportMarkdown(markdown: string): string {
     if (trimmed === '$$') { math = true; output.push('$$'); continue }
     if (trimmed === '') { output.push(''); continue }
 
-    // Four leading spaces mark an accidental code block here, not code: real
-    // code always arrives fenced. List and quote markers are structure, not
-    // indentation, so their nesting is left alone.
-    const structured = /^([-*+]|\d+[.)])\s/.test(trimmed) || trimmed.startsWith('>') || trimmed.startsWith('|')
-    output.push(structured ? line.replace(/\s+$/, '') : line.replace(/^ {1,4}/, '').replace(/\s+$/, ''))
+    output.push(line.replace(/\s+$/, ''))
+  }
+
+  // A whole answer indented by the same margin is the accidental code block; a
+  // local four-space run is a real (indented) code block and stays untouched.
+  const plain: number[] = []
+  let inFence = false
+  for (const line of output) {
+    const trimmed = line.trim()
+    if (trimmed.startsWith('```') || trimmed.startsWith('~~~')) { inFence = !inFence; continue }
+    if (inFence || trimmed === '' || trimmed === '$') continue
+    plain.push((line.match(/^ */) ?? [''])[0].length)
+  }
+  const histogram = new Map<number, number>()
+  for (const indent of plain) histogram.set(indent, (histogram.get(indent) ?? 0) + 1)
+  const [commonIndent, commonCount] = [...histogram.entries()].sort((a, b) => b[1] - a[1])[0] ?? [0, 0]
+  const shift = commonIndent >= 2 && commonCount >= Math.ceil(plain.length * 0.8) ? commonIndent : 0
+  if (shift > 0) {
+    let fenceOpen = false
+    for (let index = 0; index < output.length; index++) {
+      const line = output[index]!
+      const trimmed = line.trim()
+      if (trimmed.startsWith('```') || trimmed.startsWith('~~~')) { fenceOpen = !fenceOpen; continue }
+      if (fenceOpen || trimmed === '') continue
+      const indent = (line.match(/^ */) ?? [''])[0].length
+      if (indent >= shift) output[index] = line.slice(shift)
+    }
   }
 
   // Thinking blocks arrive as raw <details> HTML, which plain Markdown viewers

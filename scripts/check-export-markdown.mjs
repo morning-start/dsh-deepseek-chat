@@ -27,11 +27,15 @@ try {
   await writeFile(file, out.outputFiles[0].text)
   const { normalizeExportMarkdown: normalize, normalizeCitationLabel: citation } = await import(pathToFileURL(file).href)
 
-  // The website indents a whole answer by four spaces; Markdown reads that as code.
-  const indented = normalize('### 核心定位\n\n    ### 核心定位\n**加粗**正文\n    普通段落')
-  check('a four-space heading loses its indent', /^### 核心定位$/m.test(indented))
-  check('four-space prose loses its indent', /^\*\*加粗\*\*正文$/m.test(indented))
-  check('no line is left with a four-space indent', !/^ {4}/m.test(indented))
+  // A whole answer indented by the same margin is the accidental code block.
+  const indented = normalize('    ### 核心定位\n\n    **加粗**正文\n\n    普通段落')
+  check('an answer indented end to end loses the shared indent', /^### 核心定位$/m.test(indented) && /^\*\*加粗\*\*正文$/m.test(indented))
+  check('its paragraphs return to the margin', /^普通段落$/m.test(indented))
+
+  // A local four-space run is a real indented code block and must survive.
+  const codeRun = normalize('说明\n\n    my-preset-pack/\n    ├── package.json\n    └── presets/\n\n正文')
+  check('a local indented run keeps its four spaces', /^ {4}├── package.json$/m.test(codeRun))
+  check('text around the run stays at the margin', /^说明$/m.test(codeRun) && /^正文$/m.test(codeRun))
 
   // An indented fence is not a fence in CommonMark; lift it, keep its body.
   const indentedFence = normalize('    ```ts\n    const a = 1\n    ```\n说明')
